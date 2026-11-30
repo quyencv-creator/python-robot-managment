@@ -1,0 +1,69 @@
+# Fleet alert rules (P6-02, ARCHITECTURE §10). Thresholds assume the defaults in fleet.config.
+groups:
+  - name: fleet
+    rules:
+      - alert: FleetDegraded
+        expr: max(sched_degraded) == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "Mass silence: scheduler froze reassignment (DEGRADED)"
+          runbook: "Check broker / network first; robots are probably fine. Reassignment resumes when <20% silent."
+
+      - alert: RobotsOfflineSpike
+        expr: increase(fleet_robot_events_total{kind="offline"}[2m]) > scalar(clamp_min(0.05 * sum(fleet_robots), 5))
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanize }} robots went OFFLINE in 2 min (>5% of fleet)"
+
+      - alert: NoSchedulerLeader
+        expr: max(sched_is_leader) < 1 or absent(sched_is_leader)
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "No scheduler holds leadership — no tasks are being assigned"
+
+      - alert: IngestLagHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(fleet_ingest_lag_seconds_bucket[1m]))) > 1
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Telemetry p95 ingest lag {{ $value | humanizeDuration }} (Fleet State falling behind)"
+
+      - alert: TelemetryShedding
+        expr: rate(fleet_telemetry_shed_total[1m]) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Ingest overloaded: shedding {{ $value | humanize }} idle-robot msgs/s"
+
+      - alert: LivenessHeld
+        expr: increase(fleet_liveness_held_total[1m]) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: "Liveness judgement paused: Fleet State is behind its own input"
+
+      - alert: FleetEventsDropped
+        expr: increase(fleet_robot_events_dropped_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "Robot events dropped (queue full) — scheduler may react late"
+
+      - alert: CommandAckSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(sched_cmd_ack_seconds_bucket[2m]))) > 0.5
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 command→ack {{ $value | humanizeDuration }}"
+
+      - alert: TasksFailing
+        expr: increase(tasks_total{status="FAILED"}[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanize }} tasks FAILED after max attempts in 10 min"
+
+      - alert: FleetTargetDown
+        expr: up{job="fleet"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Metrics endpoint {{ $labels.instance }} down"

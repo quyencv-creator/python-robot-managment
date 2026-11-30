@@ -12,16 +12,16 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 6 (P5-03/P5-05 await user runs) · **Next task:** P6-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 6 (P5-03/P5-05 await user runs) · **Next task:** P6-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
 | ✅ Done | 27 |
-| 🟨 Implemented, verifying | 3 |
+| 🟨 Implemented, verifying | 4 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 7 |
+| ⬜ Not started | 6 |
 | Completion (tasks) | 73% |
 | Estimated effort (total) | 156 h |
 | Estimated effort (done tasks) | 97 h |
@@ -43,9 +43,9 @@ Overall  [████████████░░░░░░░░]  62%  (2
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
 | 5 | Chaos, overload & scale | 5 | 3 | 2 | 0 | 0 | 0 | 24 | 7.5 | 54% |
-| 6 | Dashboard, observability, security | 5 | 0 | 1 | 0 | 0 | 4 | 22 | 0 | 0% |
+| 6 | Dashboard, observability, security | 5 | 0 | 2 | 0 | 0 | 3 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **27** | **3** | **0** | **0** | **7** | **156** | **30.5** | **62%** |
+| **Total** | | **37** | **27** | **4** | **0** | **0** | **6** | **156** | **30.5** | **62%** |
 
 ### Task tracker
 
@@ -83,7 +83,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ✅ | 4 | 3 | 2026-11-30 | 2026-11-30 | 0 reassignments on broker restart |
 | P5-05 | Chaos E2E test suite | 🟨 | 5 | — | 2026-11-30 | — | written, not run |
 | P6-01 | Operator console: map, robot detail, commands, KPIs | 🟨 | 8 | — | 2026-11-30 | — | needs browser check |
-| P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
+| P6-02 | Grafana dashboards + alert rules | 🟨 | 3 | — | 2026-11-30 | — | rules unit-tested; live firing pending |
 | P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
 | P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
 | P6-05 | Console task management + chaos panel + replay | ⬜ | 5 | — | — | — | D-12 |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P6-02 | ⬜ → 🟨 | provisioning verified, live alert pending |
+| 2026-11-30 | P6-02 | ⬜ → 🟦 | started |
 | 2026-11-30 | P6-01 | ⬜ → 🟨 | console built, browser check pending |
 | 2026-11-30 | P6-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-05 | ⬜ → 🟨 | suite written, not executed |
@@ -441,8 +443,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P5-03
 - **Acceptance criteria:** Dashboards load from provisioning; alert fires in a chaos scenario.
 - **Test cases:** manual.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** 🟨
+- **Evidence:** `promtool check rules` → SUCCESS: 10 rules; `promtool test rules alerts_test.yml` → SUCCESS (FleetDegraded fires at 15 s not 5 s, RobotsOfflineSpike at 300/1000 offline, NoSchedulerLeader after 30 s, TelemetryShedding 100 msg/s, TasksFailing). The test caught a real bug: offline-spike rule compared a labelled vector to an unlabelled one and could never fire → fixed with scalar(). After recreate: Prometheus /api/v1/rules shows group fleet with 10 rules, health ok; Grafana lists "Fleet overview" in folder Fleet with 24 panels; datasource health "Successfully queried the Prometheus API"; target host.docker.internal:9103 up when fleet-api runs. Alert firing during a live chaos scenario: UNVERIFIED (live runs paused by user); promtool test added to CI.
 
 ### P6-03 — Security
 - **Objective:** Per-robot MQTT credentials + ACL, API token auth, audited operator actions (§11).

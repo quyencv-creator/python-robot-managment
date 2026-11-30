@@ -1,0 +1,52 @@
+# `promtool test rules deploy/prometheus/alerts_test.yml` — synthetic series, no running fleet needed.
+rule_files: [alerts.yml]
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'sched_degraded{instance="s"}'
+        values: '0 0 1 1 1'
+      - series: 'sched_is_leader{instance="s"}'
+        values: '1x10 0x20'
+      - series: 'fleet_robots{state="IDLE"}'
+        values: '1000x40'
+      - series: 'fleet_robot_events_total{kind="offline"}'
+        values: '0 0 0 100 200 300 300x30'
+      - series: 'fleet_telemetry_shed_total'
+        values: '0+500x40'
+      - series: 'tasks_total{status="FAILED"}'
+        values: '0 0 0 2 2 2x30'
+    alert_rule_test:
+      - eval_time: 5s
+        alertname: FleetDegraded
+        exp_alerts: []
+      - eval_time: 15s
+        alertname: FleetDegraded
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "Mass silence: scheduler froze reassignment (DEGRADED)"
+              runbook: "Check broker / network first; robots are probably fine. Reassignment resumes when <20% silent."
+      - eval_time: 30s
+        alertname: RobotsOfflineSpike
+        exp_alerts:
+          - exp_labels: {severity: warning, kind: offline}
+            exp_annotations: {summary: "300 robots went OFFLINE in 2 min (>5% of fleet)"}
+      - eval_time: 40s
+        alertname: NoSchedulerLeader
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: NoSchedulerLeader
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "No scheduler holds leadership — no tasks are being assigned"}
+      - eval_time: 3m
+        alertname: TelemetryShedding
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Ingest overloaded: shedding 100 idle-robot msgs/s"}
+      - eval_time: 30s
+        alertname: TasksFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, status: FAILED}
+            exp_annotations: {summary: "2 tasks FAILED after max attempts in 10 min"}
