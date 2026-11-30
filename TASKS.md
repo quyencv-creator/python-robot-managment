@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 10 |
+| ✅ Done | 11 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 27 |
-| Completion (tasks) | 27% |
+| ⬜ Not started | 26 |
+| Completion (tasks) | 30% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 25 h |
-| Actual effort spent | 4 h |
-| Remaining estimate | 131 h |
-| Completion (effort) | 16% |
+| Estimated effort (done tasks) | 29 h |
+| Actual effort spent | 4.5 h |
+| Remaining estimate | 127 h |
+| Completion (effort) | 19% |
 
 ```
-Overall  [███░░░░░░░░░░░░░░░░░]  16%  (10/37 tasks, 25/156 h)
+Overall  [████░░░░░░░░░░░░░░░░]  19%  (11/37 tasks, 29/156 h)
 ```
 
 ### By phase
@@ -39,13 +39,13 @@ Overall  [███░░░░░░░░░░░░░░░░░]  16%  (1
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
-| 2 | Domain core & simulator | 4 | 1 | 0 | 0 | 0 | 3 | 18 | 1 | 22% |
+| 2 | Domain core & simulator | 4 | 2 | 0 | 0 | 0 | 2 | 18 | 1.5 | 44% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **10** | **0** | **0** | **0** | **27** | **156** | **4** | **16%** |
+| **Total** | | **37** | **11** | **0** | **0** | **0** | **26** | **156** | **4.5** | **19%** |
 
 ### Task tracker
 
@@ -63,7 +63,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P1-03 | CI (GitHub Actions) + import-linter contracts | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | import-linter in pyproject |
 | P1-04 | Config, structured logging, metrics helpers | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | fleet.config + observability |
 | P2-01 | Domain models + message schemas | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | D-15 liveness ⟂ activity |
-| P2-02 | Warehouse grid + A* path planning | ⬜ | 4 | — | — | — | |
+| P2-02 | Warehouse grid + A* path planning | ✅ | 4 | 0.5 | 2026-11-30 | 2026-11-30 | 0.41 ms avg A* |
 | P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ⬜ | 6 | — | — | — | |
 | P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ⬜ | 4 | — | — | — | |
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ⬜ | 5 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P2-02 | → ✅ | 0.41 ms avg A* |
 | 2026-11-30 | P2-01 | → ✅ | D-15 liveness ⟂ activity |
 | 2026-11-30 | P1-04 | → ✅ | fleet.config + observability |
 | 2026-11-30 | P1-03 | → ✅ | import-linter in pyproject |
@@ -247,8 +248,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P2-01
 - **Acceptance criteria:** Shortest path on known maps; unreachable → None; 200×100 path < 5 ms average.
 - **Test cases:** fixed maps, blocked goals, benchmark.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/unit/test_grid.py -s` → 5 passed; shortest path length verified (9 steps on test maze), unreachable/blocked → None; generated 200×100 warehouse: 100 pick→station paths, "avg astar 200x100: 0.41 ms" (target < 5 ms).
 
 ### P2-03 — Virtual robot
 - **Objective:** asyncio robot: moves along path, drains/charges battery, executes assigned task, publishes telemetry at 1 Hz (0.2 Hz idle), handles assign/abort with epoch.
