@@ -12,32 +12,32 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 0 (review pending) · **Next task:** Phase 0 review (P0-05)
+**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-01
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 0 |
-| 🟨 Implemented, verifying | 4 |
+| ✅ Done | 5 |
+| 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 33 |
-| Completion (tasks) | 0% |
+| ⬜ Not started | 32 |
+| Completion (tasks) | 14% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 0 h |
+| Estimated effort (done tasks) | 11 h |
 | Actual effort spent | 0 h |
-| Remaining estimate | 156 h |
-| Completion (effort) | 0% |
+| Remaining estimate | 145 h |
+| Completion (effort) | 7% |
 
 ```
-Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0/37 tasks, 0/156 h)
+Overall  [█░░░░░░░░░░░░░░░░░░░]   7%  (5/37 tasks, 11/156 h)
 ```
 
 ### By phase
 
 | Phase | Theme | Tasks | ✅ | 🟨 | 🟦 | ⛔ | ⬜ | Est (h) | Actual (h) | Progress |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | Requirements, architecture, risks | 5 | 0 | 4 | 0 | 0 | 1 | 11 | 0 | 0% |
+| 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 0 | 0 | 0 | 0 | 4 | 10 | 0 | 0% |
 | 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
@@ -45,7 +45,7 @@ Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **0** | **4** | **0** | **0** | **33** | **156** | **0** | **0%** |
+| **Total** | | **37** | **5** | **0** | **0** | **0** | **32** | **156** | **0** | **7%** |
 
 ### Task tracker
 
@@ -53,11 +53,11 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 
 | ID | Task | Status | Est (h) | Actual (h) | Started | Done | Notes |
 |---|---|---|---|---|---|---|---|
-| P0-01 | Requirements, scope, glossary | 🟨 | 2 | — | 2026-11-30 | — | ARCHITECTURE §1, intro |
-| P0-02 | Architecture, topology, module rules | 🟨 | 3 | — | 2026-11-30 | — | ARCHITECTURE §2–4, §7 |
-| P0-03 | State machines, data model, sequences | 🟨 | 3 | — | 2026-11-30 | — | ARCHITECTURE §5, §8, §9 |
-| P0-04 | Problems/risks, decisions, versions | 🟨 | 2 | — | 2026-11-30 | — | ARCHITECTURE §13–15 |
-| P0-05 | Phase 0 review gate | ⬜ | 1 | — | — | — | user review |
+| P0-01 | Requirements, scope, glossary | ✅ | 2 | — | 2026-11-30 | 2026-11-30 | approved |
+| P0-02 | Architecture, topology, module rules | ✅ | 3 | — | 2026-11-30 | 2026-11-30 | approved |
+| P0-03 | State machines, data model, sequences | ✅ | 3 | — | 2026-11-30 | 2026-11-30 | approved |
+| P0-04 | Problems/risks, decisions, versions | ✅ | 2 | — | 2026-11-30 | 2026-11-30 | approved |
+| P0-05 | Phase 0 review gate | ✅ | 1 | — | 2026-11-30 | 2026-11-30 | approved |
 | P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ⬜ | 3 | — | — | — | |
 | P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ⬜ | 3 | — | — | — | |
 | P1-03 | CI (GitHub Actions) + import-linter contracts | ⬜ | 2 | — | — | — | |
@@ -97,6 +97,11 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P0-05 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
+| 2026-11-30 | P0-04 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
+| 2026-11-30 | P0-03 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
+| 2026-11-30 | P0-02 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
+| 2026-11-30 | P0-01 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
 | 2026-11-30 | P3-05, P4-06, P6-01, P6-05 | backlog amended | operator UI added (D-12): early debug map, command API, console split |
 | 2026-11-30 | P0-01..P0-04 | ⬜ → 🟨 | docs written, pending review |
 | 2026-11-30 | — | TASKS.md created | |
@@ -142,8 +147,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Implementation details:** Principles are testable; glossary terms: lease, epoch, SUSPECT/OFFLINE, shedding.
 - **Acceptance criteria:** Every spec bullet maps to a row in *Traceability*.
 - **Test cases:** Review.
-- **Status:** 🟨
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** manual: user approved Phase 0 with defaults on 2026-11-30
 
 ### P0-02 — Architecture, topology, module rules
 - **Objective:** Define processes, transport, module layout and import rules.
@@ -152,8 +157,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Implementation details:** MQTT topics/QoS, ingest partitioning, scheduler tick design, chaos actions, backpressure.
 - **Acceptance criteria:** Each later task can cite a section.
 - **Test cases:** Review.
-- **Status:** 🟨
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** manual: user approved Phase 0 with defaults on 2026-11-30
 
 ### P0-03 — State machines, data model, sequences
 - **Objective:** Robot and task FSMs, tables, main and failure sequence diagrams.
@@ -161,8 +166,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Files/Components:** ARCHITECTURE §5, §6, §8, §9
 - **Acceptance criteria:** Every transition has trigger/guard/side effects; no-double-assignment enforced by schema.
 - **Test cases:** Review.
-- **Status:** 🟨
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** manual: user approved Phase 0 with defaults on 2026-11-30
 
 ### P0-04 — Problems/risks, decisions, versions
 - **Objective:** PS-01..PS-14 each with solution and verifying task; decisions D-01..D-11.
@@ -171,16 +176,16 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Implementation details:** Library versions remain PROPOSED until P1-01 verifies them.
 - **Acceptance criteria:** Every PS names a task/test.
 - **Test cases:** Review.
-- **Status:** 🟨
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** manual: user approved Phase 0 with defaults on 2026-11-30
 
 ### P0-05 — Phase 0 review gate
 - **Objective:** User reviews docs and answers open questions (ARCHITECTURE §15).
 - **Dependencies:** P0-01..P0-04
 - **Acceptance criteria:** Open questions resolved and recorded as decisions; P0 tasks → ✅.
 - **Test cases:** —
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** manual: user approved Phase 0 with defaults on 2026-11-30
 
 # Phase 1 — Foundation & tooling
 

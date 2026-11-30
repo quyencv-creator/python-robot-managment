@@ -1,6 +1,6 @@
 # Robot Fleet Management Platform — Architecture
 
-> Status: **Proposed (Phase 0).** No application code exists yet. Deviations made during implementation must be
+> Status: **Accepted (Phase 0 gate passed 2026-11-30).** Deviations made during implementation must be
 > recorded in §13 (Key decisions) and reflected here. Problems this design must survive are in §14.
 >
 > Goal: simulate a warehouse with **1,000 robots** (design headroom to **10,000**) that stream telemetry, receive
@@ -330,16 +330,17 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | ID | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|
 | D-01 | Python 3.12 + asyncio for all services | Go, Rust | Learning goal; asyncio handles 1k+ I/O-bound robots per process | ACCEPTED |
-| D-02 | MQTT as robot transport | NATS, Kafka, gRPC streams, ROS 2 DDS | IoT standard, Last-Will gives free disconnect signal, QoS per topic, cheap per device | PROPOSED |
-| D-03 | Mosquitto locally, EMQX noted for scale | EMQX locally | Simplest; scale path documented | PROPOSED |
-| D-04 | PostgreSQL for tasks/leases | Redis, etcd | Transactions + unique indexes enforce no-double-assignment | PROPOSED |
-| D-05 | 1 Hz heartbeat, SUSPECT 3 s, OFFLINE 10 s | Faster heartbeat | Detection < 10 s within cost budget; tunable | PROPOSED |
-| D-06 | JSON payloads in v1 | msgpack/protobuf | Debuggable; switch only if P5-03 shows bandwidth bottleneck | PROPOSED |
+| D-02 | MQTT as robot transport | NATS, Kafka, gRPC streams, ROS 2 DDS | IoT standard, Last-Will gives free disconnect signal, QoS per topic, cheap per device | ACCEPTED |
+| D-03 | Mosquitto locally, EMQX noted for scale | EMQX locally | Simplest; scale path documented | ACCEPTED |
+| D-04 | PostgreSQL for tasks/leases | Redis, etcd | Transactions + unique indexes enforce no-double-assignment | ACCEPTED |
+| D-05 | 1 Hz heartbeat, SUSPECT 3 s, OFFLINE 10 s | Faster heartbeat | Detection < 10 s within cost budget; tunable | ACCEPTED |
+| D-06 | JSON payloads in v1 | msgpack/protobuf | Debuggable; switch only if P5-03 shows bandwidth bottleneck | ACCEPTED |
 | D-07 | Lease + epoch fencing for assignments | Plain status flag | Prevents split-brain double execution after partitions | ACCEPTED |
-| D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | PROPOSED |
+| D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | ACCEPTED |
 | D-09 | Tooling: uv, ruff, mypy (strict on domain), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | PROPOSED |
-| D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | PROPOSED |
+| D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | ACCEPTED |
 | D-12 | Operator UI in two steps: early read-only debug map (Phase 3), full operator console (Phase 6); UI sends intents, never sets position | Dashboard only in Phase 6; UI writes robot state directly | Visual feedback speeds learning/debugging; intents keep robot-reported truth and epoch fencing intact | ACCEPTED |
+| D-13 | Telemetry history = 30 s snapshots in Postgres + Prometheus | TimescaleDB raw history | Cost control; enough for dashboard and replay | ACCEPTED |
 | D-11 | Libraries: aiomqtt, asyncpg/SQLAlchemy 2 async, Alembic, pydantic v2, prometheus-client, structlog | — | Versions to be pinned after verification in P1-01 | PROPOSED |
 
 ## 14. Problems and risks
@@ -361,10 +362,11 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | PS-13 | Simulator itself becomes bottleneck (GIL) | Shard robots across processes | — | P2-04, P5-03 |
 | PS-14 | Non-reproducible chaos bugs | Seeded scenarios, event log | — | P5-01 |
 
-## 15. Open questions (resolve before the Phase 0 gate)
+## 15. Open questions (resolved at Phase 0 gate, 2026-11-30)
 
-1. MQTT (D-02) vs NATS: MQTT chosen for IoT realism — confirm.
-2. Is persisting per-30 s snapshots in Postgres enough, or do you want full telemetry history (e.g. TimescaleDB)?
-3. Collision avoidance / multi-agent path finding: keep as Phase 7 stretch, or required in v1?
-4. Dashboard: custom page + Grafana OK, or prefer a React frontend?
-5. Phase 7 direction for AI: learned scheduling (RL), MAPF, or ROS 2 / Gazebo bridge for a single real-physics robot?
+All resolved with the proposed defaults (user approval):
+1. Transport: **MQTT** (D-02 ACCEPTED).
+2. Telemetry history: **30 s snapshots in Postgres** + Prometheus aggregates; no TimescaleDB (D-13).
+3. Collision avoidance / MAPF: **Phase 7 stretch** (P7-01).
+4. UI: **FastAPI + vanilla JS canvas + Grafana** (D-10 ACCEPTED).
+5. AI direction: decide at Phase 7 start; P7-01..P7-03 kept as options.
