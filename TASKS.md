@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-03
+**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-04
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 15 |
+| ✅ Done | 16 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 22 |
-| Completion (tasks) | 41% |
+| ⬜ Not started | 21 |
+| Completion (tasks) | 43% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 49 h |
-| Actual effort spent | 10 h |
-| Remaining estimate | 107 h |
-| Completion (effort) | 31% |
+| Estimated effort (done tasks) | 51 h |
+| Actual effort spent | 10.5 h |
+| Remaining estimate | 105 h |
+| Completion (effort) | 33% |
 
 ```
-Overall  [██████░░░░░░░░░░░░░░]  31%  (15/37 tasks, 49/156 h)
+Overall  [███████░░░░░░░░░░░░░]  33%  (16/37 tasks, 51/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [██████░░░░░░░░░░░░░░]  31%  (1
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
-| 3 | Telemetry ingest & liveness | 5 | 2 | 0 | 0 | 0 | 3 | 19 | 2.5 | 53% |
+| 3 | Telemetry ingest & liveness | 5 | 3 | 0 | 0 | 0 | 2 | 19 | 3 | 63% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **15** | **0** | **0** | **0** | **22** | **156** | **10** | **31%** |
+| **Total** | | **37** | **16** | **0** | **0** | **0** | **21** | **156** | **10.5** | **33%** |
 
 ### Task tracker
 
@@ -68,7 +68,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | 1k robots ≈ 0.4 core |
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ✅ | 5 | 1.5 | 2026-11-30 | 2026-11-30 | single ingest worker; shared-sub ready |
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ✅ | 5 | 1 | 2026-11-30 | 2026-11-30 | 7.26 s detection |
-| P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
+| P3-03 | Stuck-robot watchdog + fault events | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | stuck scan O(n busy) |
 | P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
 | P3-05 | Read-only debug map (WebSocket + canvas) | ⬜ | 3 | — | — | — | D-12 |
 | P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-03 | → ✅ | stuck scan O(n busy) |
 | 2026-11-30 | P3-02 | → ✅ | 7.26 s detection |
 | 2026-11-30 | P3-01 | → ✅ | single ingest worker; shared-sub ready |
 | 2026-11-30 | P2-04 | → ✅ | 1k robots ≈ 0.4 core |
@@ -294,8 +295,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P3-02
 - **Acceptance criteria:** PS-09 scenario detected.
 - **Test cases:** unit with fake clock.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `test_stuck_detection`: BUSY with unchanged pose → STUCK event at 31 s (threshold 30 s) carrying task_id, once; moving again clears. `test_fault_event_once_with_task`: FAULTED event once with task_id.
 
 ### P3-04 — Database schema and repositories
 - **Objective:** Alembic migrations for §8 tables; partial unique indexes; async repositories; periodic snapshots.
