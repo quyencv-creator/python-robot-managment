@@ -76,7 +76,7 @@ flowchart LR
 ## 3. Repository structure and dependency rules
 
 ```
-fleet/
+src/fleet/         (src layout, D-14)
   domain/          pure models + rules: robot state machine, task FSM, liveness, scoring, grid/path cost
   messaging/       MQTT topics, message schemas (pydantic), codec, client wrapper
   sim/             virtual robot, warehouse map, simulator runner, chaos injectors, scenarios
@@ -337,11 +337,12 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-06 | JSON payloads in v1 | msgpack/protobuf | Debuggable; switch only if P5-03 shows bandwidth bottleneck | ACCEPTED |
 | D-07 | Lease + epoch fencing for assignments | Plain status flag | Prevents split-brain double execution after partitions | ACCEPTED |
 | D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | ACCEPTED |
-| D-09 | Tooling: uv, ruff, mypy (strict on domain), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | PROPOSED |
+| D-09 | Tooling: uv, ruff, mypy (strict), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | ACCEPTED |
 | D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | ACCEPTED |
 | D-12 | Operator UI in two steps: early read-only debug map (Phase 3), full operator console (Phase 6); UI sends intents, never sets position | Dashboard only in Phase 6; UI writes robot state directly | Visual feedback speeds learning/debugging; intents keep robot-reported truth and epoch fencing intact | ACCEPTED |
 | D-13 | Telemetry history = 30 s snapshots in Postgres + Prometheus | TimescaleDB raw history | Cost control; enough for dashboard and replay | ACCEPTED |
-| D-11 | Libraries: aiomqtt, asyncpg/SQLAlchemy 2 async, Alembic, pydantic v2, prometheus-client, structlog | — | Versions to be pinned after verification in P1-01 | PROPOSED |
+| D-11 | Libraries (pinned in uv.lock, verified P1-01): aiomqtt 2.5.1, SQLAlchemy 2.1.9 + asyncpg 0.32.0, Alembic 1.20.1, pydantic 2.14.4, pydantic-settings 2.16.3, FastAPI 0.165.0, uvicorn 0.55.0, prometheus-client 0.26.0, structlog 26.1.0; dev: ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, pytest-asyncio 1.5.0, hypothesis 6.170.26, import-linter 2.17 | — | Latest resolved by uv on 2026-11-30 | ACCEPTED |
+| D-14 | `src/` layout (`src/fleet`) | flat `fleet/` | uv default; tests run against installed package, avoids accidental imports | ACCEPTED |
 
 ## 14. Problems and risks
 

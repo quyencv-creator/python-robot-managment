@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-01
+**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-02
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 5 |
+| ✅ Done | 6 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 32 |
-| Completion (tasks) | 14% |
+| ⬜ Not started | 31 |
+| Completion (tasks) | 16% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 11 h |
-| Actual effort spent | 0 h |
-| Remaining estimate | 145 h |
-| Completion (effort) | 7% |
+| Estimated effort (done tasks) | 14 h |
+| Actual effort spent | 1 h |
+| Remaining estimate | 142 h |
+| Completion (effort) | 9% |
 
 ```
-Overall  [█░░░░░░░░░░░░░░░░░░░]   7%  (5/37 tasks, 11/156 h)
+Overall  [██░░░░░░░░░░░░░░░░░░]   9%  (6/37 tasks, 14/156 h)
 ```
 
 ### By phase
@@ -38,14 +38,14 @@ Overall  [█░░░░░░░░░░░░░░░░░░░]   7%  (5
 | Phase | Theme | Tasks | ✅ | 🟨 | 🟦 | ⛔ | ⬜ | Est (h) | Actual (h) | Progress |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
-| 1 | Foundation & tooling | 4 | 0 | 0 | 0 | 0 | 4 | 10 | 0 | 0% |
+| 1 | Foundation & tooling | 4 | 1 | 0 | 0 | 0 | 3 | 10 | 1 | 30% |
 | 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **5** | **0** | **0** | **0** | **32** | **156** | **0** | **7%** |
+| **Total** | | **37** | **6** | **0** | **0** | **0** | **31** | **156** | **1** | **9%** |
 
 ### Task tracker
 
@@ -58,7 +58,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P0-03 | State machines, data model, sequences | ✅ | 3 | — | 2026-11-30 | 2026-11-30 | approved |
 | P0-04 | Problems/risks, decisions, versions | ✅ | 2 | — | 2026-11-30 | 2026-11-30 | approved |
 | P0-05 | Phase 0 review gate | ✅ | 1 | — | 2026-11-30 | 2026-11-30 | approved |
-| P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ⬜ | 3 | — | — | — | |
+| P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | src layout |
 | P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ⬜ | 3 | — | — | — | |
 | P1-03 | CI (GitHub Actions) + import-linter contracts | ⬜ | 2 | — | — | — | |
 | P1-04 | Config, structured logging, metrics helpers | ⬜ | 2 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P1-01 | 🟦 → ✅ | skeleton, tooling, versions pinned |
+| 2026-11-30 | P1-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P0-05 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
 | 2026-11-30 | P0-04 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
 | 2026-11-30 | P0-03 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
@@ -196,8 +198,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Implementation details:** Verify latest stable versions of D-11 libraries; record them, mark D-09/D-11 ACCEPTED.
 - **Acceptance criteria:** `uv run ruff check`, `uv run mypy fleet`, `uv run pytest` all pass on an empty smoke test.
 - **Test cases:** smoke test imports package.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `uv run ruff check .` → All checks passed!; `uv run mypy` (strict) → Success: no issues found in 9 source files; `uv run pytest` → 2 passed in 0.47s. Versions pinned in uv.lock, recorded in ARCHITECTURE D-11; src layout D-14.
 
 ### P1-02 — Local infrastructure via docker compose
 - **Objective:** Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy with health checks.
