@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-04
+**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-01
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 8 |
+| ✅ Done | 9 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 29 |
-| Completion (tasks) | 22% |
+| ⬜ Not started | 28 |
+| Completion (tasks) | 24% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 19 h |
-| Actual effort spent | 2.5 h |
-| Remaining estimate | 137 h |
-| Completion (effort) | 12% |
+| Estimated effort (done tasks) | 21 h |
+| Actual effort spent | 3 h |
+| Remaining estimate | 135 h |
+| Completion (effort) | 13% |
 
 ```
-Overall  [██░░░░░░░░░░░░░░░░░░]  12%  (8/37 tasks, 19/156 h)
+Overall  [███░░░░░░░░░░░░░░░░░]  13%  (9/37 tasks, 21/156 h)
 ```
 
 ### By phase
@@ -38,14 +38,14 @@ Overall  [██░░░░░░░░░░░░░░░░░░]  12%  (8
 | Phase | Theme | Tasks | ✅ | 🟨 | 🟦 | ⛔ | ⬜ | Est (h) | Actual (h) | Progress |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
-| 1 | Foundation & tooling | 4 | 3 | 0 | 0 | 0 | 1 | 10 | 2.5 | 80% |
+| 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **8** | **0** | **0** | **0** | **29** | **156** | **2.5** | **12%** |
+| **Total** | | **37** | **9** | **0** | **0** | **0** | **28** | **156** | **3** | **13%** |
 
 ### Task tracker
 
@@ -61,7 +61,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | src layout |
 | P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | host ports offset (11883/15432/13000…) — local ports busy |
 | P1-03 | CI (GitHub Actions) + import-linter contracts | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | import-linter in pyproject |
-| P1-04 | Config, structured logging, metrics helpers | ⬜ | 2 | — | — | — | |
+| P1-04 | Config, structured logging, metrics helpers | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | fleet.config + observability |
 | P2-01 | Domain models + message schemas | ⬜ | 4 | — | — | — | |
 | P2-02 | Warehouse grid + A* path planning | ⬜ | 4 | — | — | — | |
 | P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ⬜ | 6 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P1-04 | → ✅ | fleet.config + observability |
 | 2026-11-30 | P1-03 | → ✅ | import-linter in pyproject |
 | 2026-11-30 | P1-02 | → ✅ | host ports offset (11883/15432/13000…) — local ports busy |
 | 2026-11-30 | P1-02 | ⬜ → 🟦 | started |
@@ -226,8 +227,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P1-01
 - **Acceptance criteria:** env overrides work; `/metrics` served by a sample app.
 - **Test cases:** unit tests for config parsing.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/unit` → 6 passed (env override FLEET_*, invalid ratio rejected, JSON log carries service/robot_id, /metrics serves fleet_telemetry_msgs_total); mypy strict clean. P1-03 CI run 46422669464: success.
 
 # Phase 2 — Domain core & simulator
 

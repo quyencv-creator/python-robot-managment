@@ -1,0 +1,49 @@
+"""Typed configuration loaded from environment variables prefixed ``FLEET_`` (ARCHITECTURE §3, D-05)."""
+
+from typing import Annotated
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="FLEET_", env_file=".env", extra="ignore")
+
+    # Transport
+    mqtt_host: str = "127.0.0.1"
+    mqtt_port: int = 11883  # direct broker (backend services)
+    mqtt_robot_port: int = 21883  # through Toxiproxy (simulator)
+    toxiproxy_api: str = "http://127.0.0.1:18474"
+
+    # Storage
+    pg_dsn: str = "postgresql+asyncpg://fleet:fleet@127.0.0.1:15432/fleet"
+
+    # Liveness (seconds) — §5.1
+    heartbeat_s: float = 1.0
+    idle_heartbeat_s: float = 5.0
+    suspect_after_s: float = 3.0
+    offline_after_s: float = 10.0
+    stuck_after_s: float = 30.0
+    degraded_silent_ratio: Annotated[float, Field(ge=0, le=1)] = 0.5
+
+    # Scheduler — §7.4
+    scheduler_tick_s: float = 0.5
+    ack_timeout_s: float = 5.0
+    max_attempts: int = 3
+    min_battery_assign: float = 30.0
+    charge_below: float = 20.0
+    charged_above: float = 90.0
+    max_assign_per_tick: int = 500
+    scheduler_strategy: str = "greedy"  # greedy | matching
+
+    # Ports
+    fleet_state_http_port: int = 8101
+    api_port: int = 8000
+    metrics_port_base: int = 9101
+
+    log_level: str = "INFO"
+    log_json: bool = True
+
+
+def get_settings() -> Settings:
+    return Settings()
