@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-03
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-04
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 20 |
+| ✅ Done | 21 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 17 |
-| Completion (tasks) | 54% |
+| ⬜ Not started | 16 |
+| Completion (tasks) | 57% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 67 h |
-| Actual effort spent | 18 h |
-| Remaining estimate | 89 h |
-| Completion (effort) | 43% |
+| Estimated effort (done tasks) | 73 h |
+| Actual effort spent | 19 h |
+| Remaining estimate | 83 h |
+| Completion (effort) | 47% |
 
 ```
-Overall  [█████████░░░░░░░░░░░]  43%  (20/37 tasks, 67/156 h)
+Overall  [█████████░░░░░░░░░░░]  47%  (21/37 tasks, 73/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [█████████░░░░░░░░░░░]  43%  (2
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 2 | 0 | 0 | 0 | 4 | 26 | 4 | 35% |
+| 4 | Scheduler & reassignment | 6 | 3 | 0 | 0 | 0 | 3 | 26 | 5 | 58% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **20** | **0** | **0** | **0** | **17** | **156** | **18** | **43%** |
+| **Total** | | **37** | **21** | **0** | **0** | **0** | **16** | **156** | **19** | **47%** |
 
 ### Task tracker
 
@@ -73,7 +73,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-05 | Read-only debug map (WebSocket + canvas) | ✅ | 3 | 2 | 2026-11-30 | 2026-11-30 | API on :18000 (8000 busy) |
 | P4-01 | Task API (create/list/cancel) | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | cancel → abort via scheduler |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ✅ | 6 | 3 | 2026-11-30 | 2026-11-30 | 1k robots × 5k tasks in 339 s |
-| P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
+| P4-03 | Leases, epoch fencing, reassignment | ✅ | 6 | 1 | 2026-11-30 | 2026-11-30 | fencing verified over MQTT |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
 | P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
 | P4-06 | Operator command API (intents, fenced, audited) | ⬜ | 4 | — | — | — | D-12 |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-03 | → ✅ | fencing verified over MQTT |
 | 2026-11-30 | P4-02 | → ✅ | 1k robots × 5k tasks in 339 s |
 | 2026-11-30 | P4-01 | → ✅ | cancel → abort via scheduler |
 | 2026-11-30 | P3-05 | → ✅ | API on :18000 (8000 busy) |
@@ -342,8 +343,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-02
 - **Acceptance criteria:** Each task reassigned exactly once per failure (PS-02); healed partition robot gets abort, task never has two active owners (PS-03).
 - **Test cases:** integration: kill robot mid-task; partition-heal scenario; concurrent reaper/ack race test.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `test_scheduler_core.py` 9 passed: OFFLINE → task PENDING → reassigned to B with new epoch; A returns with old epoch → ABORT sent, A late COMPLETED ignored, B completes, attempt=2 (PS-02/PS-03); ack timeout → released (reason ack_timeout) + reassigned; heartbeat renews lease, SUSPECT stops renewal → backstop release; FAILED after max_attempts; rejected assign released; STUCK → released + maintenance flag. E2E over MQTT: robot power_off(14 s) mid-task → task completed by another robot (attempt 2); victim events [robot_offline, task_released, robot_online, stale_epoch_abort]; victim brain dropped the task.
 
 ### P4-04 — Scheduler v2: batch matching
 - **Objective:** Min-cost matching per tick (scipy); compare throughput and travel distance with v1.
