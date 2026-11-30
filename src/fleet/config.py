@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     stuck_after_s: float = 30.0
     degraded_silent_ratio: Annotated[float, Field(ge=0, le=1)] = 0.5
 
+    # Ingest overload — §7.6
+    ingest_queue_max: int = 50_000
+    ingest_high_water: int = 2_000
+    shed_keep_s: float = 2.0  # an idle robot is always heard at least this often, even when shedding
+
+    # API protection
+    api_write_rps: float = 20.0
+    api_write_burst: int = 40
+
     # Scheduler — §7.4
     scheduler_tick_s: float = 0.5
     ack_timeout_s: float = 5.0

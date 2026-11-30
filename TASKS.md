@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-04
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 25 |
+| ✅ Done | 26 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 12 |
-| Completion (tasks) | 68% |
+| ⬜ Not started | 11 |
+| Completion (tasks) | 70% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 89 h |
-| Actual effort spent | 25.5 h |
-| Remaining estimate | 67 h |
-| Completion (effort) | 57% |
+| Estimated effort (done tasks) | 93 h |
+| Actual effort spent | 27.5 h |
+| Remaining estimate | 63 h |
+| Completion (effort) | 60% |
 
 ```
-Overall  [███████████░░░░░░░░░]  57%  (25/37 tasks, 89/156 h)
+Overall  [████████████░░░░░░░░]  60%  (26/37 tasks, 93/156 h)
 ```
 
 ### By phase
@@ -42,10 +42,10 @@ Overall  [███████████░░░░░░░░░]  57%  (2
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
-| 5 | Chaos, overload & scale | 5 | 1 | 0 | 0 | 0 | 4 | 24 | 2.5 | 21% |
+| 5 | Chaos, overload & scale | 5 | 2 | 0 | 0 | 0 | 3 | 24 | 4.5 | 38% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **25** | **0** | **0** | **0** | **12** | **156** | **25.5** | **57%** |
+| **Total** | | **37** | **26** | **0** | **0** | **0** | **11** | **156** | **27.5** | **60%** |
 
 ### Task tracker
 
@@ -78,7 +78,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-05 | Scheduler leader election + failover | ✅ | 3 | 1.5 | 2026-11-30 | 2026-11-30 | takeover 0.93 s |
 | P4-06 | Operator command API (intents, fenced, audited) | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | intents only, no position writes |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ✅ | 5 | 2.5 | 2026-11-30 | 2026-11-30 | 3 network zones |
-| P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
+| P5-02 | Backpressure & telemetry shedding | ✅ | 4 | 2 | 2026-11-30 | 2026-11-30 | shed idle, never commands |
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ⬜ | 4 | — | — | — | |
 | P5-05 | Chaos E2E test suite | ⬜ | 5 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P5-02 | → ✅ | shed idle, never commands |
+| 2026-11-30 | P5-02 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-01 | → ✅ | 3 network zones |
 | 2026-11-30 | P5-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P4-06 | → ✅ | intents only, no position writes |
@@ -390,8 +392,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P3-01
 - **Acceptance criteria:** Under 10× burst, command/ack latency p95 stays < 500 ms; shed metric increases (PS-05).
 - **Test cases:** burst scenario.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `test_overload.py`: 300 robots, 10x burst for 20 s (chaos burst step), 400 tasks created mid-burst → "processed 1608 msg/s, shed 878 msg/s, acks=400, cmd→ack p95 ≤ 0.5 s, false OFFLINE=0". Unit: admission policy (idle+recent shed; task-holding, unknown, stale ≥2 s, status always admitted), token bucket, API writes → 429 + Retry-After after burst while GETs unaffected. New metrics: fleet_ingest_queue_depth, sched_cmd_ack_seconds, api_throttled_total; aiomqtt incoming queue hard-bounded (ingest_queue_max).
 
 ### P5-03 — Scale benchmark and cost report
 - **Objective:** Run 1k/5k/10k robots; record msgs/s, MB/s, CPU, RAM, DB writes/s; profile hot paths.

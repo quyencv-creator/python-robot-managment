@@ -10,7 +10,7 @@ they no longer hold a lease for are told to abort (PS-03).
 
 import time
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -49,6 +49,7 @@ class PendingCmd:
     kind: str  # "assign" | "op"
     task_id: str | None = None
     op_id: int | None = None
+    sent_at: float = field(default_factory=time.monotonic)
 
 
 RELEASE_ON = {EventKind.OFFLINE: "robot_offline", EventKind.FAULTED: "robot_faulted", EventKind.STUCK: "robot_stuck"}
@@ -78,6 +79,9 @@ class SchedulerCore:
         stats["expired"] = await self._reap()
         stats["ops"] = await self.process_operator_commands(robots, flags)
         stats["assigned"] = await self._assign(robots, flags, leases)
+        cutoff = time.monotonic() - 60  # commands never acked (lost/offline robot): forget, the lease logic covers it
+        for k in [k for k, p in self.pending.items() if p.sent_at < cutoff]:
+            del self.pending[k]
         m.SCHED_TICK.observe(time.perf_counter() - t0)
         return stats
 
@@ -186,6 +190,8 @@ class SchedulerCore:
     # ---- inbound ----------------------------------------------------------------------------------------------
     async def on_ack(self, ack: Ack) -> None:
         p = self.pending.pop(ack.cmd_id, None)
+        if p is not None and ack.result is not AckResult.COMPLETED:
+            m.CMD_ACK.observe(time.monotonic() - p.sent_at)
         if p is not None and p.kind == "op" and p.op_id is not None:
             status = "ACKED" if ack.result is AckResult.ACCEPTED else "REJECTED"
             await self.repo.update_operator_command(p.op_id, status, ack.reason, ack.cmd_id)

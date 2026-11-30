@@ -5,6 +5,10 @@ from prometheus_client import Counter, Gauge, Histogram, start_http_server
 ROBOTS_BY_STATE = Gauge("fleet_robots", "Robots by backend state", ["state"])
 TELEMETRY_MSGS = Counter("fleet_telemetry_msgs_total", "Telemetry messages received")
 TELEMETRY_DROPPED = Counter("fleet_telemetry_dropped_total", "Telemetry dropped", ["reason"])
+INGEST_QUEUE = Gauge("fleet_ingest_queue_depth", "Messages waiting in the ingest queue")
+CMD_ACK = Histogram(
+    "sched_cmd_ack_seconds", "Command publish to robot ack", buckets=(0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5)
+)
 TELEMETRY_SHED = Counter("fleet_telemetry_shed_total", "Telemetry shed under overload")
 INGEST_LAG = Histogram(
     "fleet_ingest_lag_seconds", "Robot timestamp to ingest", buckets=(0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5)
@@ -24,3 +28,6 @@ SCHED_LEADER = Gauge("sched_is_leader", "1 if this scheduler holds leadership")
 
 def start_metrics_server(port: int) -> None:
     start_http_server(port)
+
+
+API_THROTTLED = Counter("api_throttled_total", "Write requests rejected with 429")

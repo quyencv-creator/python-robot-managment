@@ -36,6 +36,20 @@ class FleetStateService:
                 m.ROBOT_EVENTS_DROPPED.inc()  # alertable; never crash the ingest loop
                 log.error("event_queue_full", kind=e.kind.value, robot_id=e.robot_id)
 
+    def admit(self, topic: str, depth: int, now: float) -> bool:
+        """Overload policy (PS-05, ARCHITECTURE §7.6): above the high-water mark, drop telemetry from robots that
+        have nothing to do and were heard from recently. Status/Last-Will, robots with tasks, and anything not heard
+        from for ``shed_keep_s`` always get through, so liveness and task tracking stay correct."""
+        if depth < self.s.ingest_high_water or not topic.endswith("/telemetry"):
+            return True
+        r = self.registry.robots.get(topics.robot_id_of(topic))
+        if r is None or r.task_id is not None or r.state.value not in ("IDLE", "CHARGING"):
+            return True
+        if now - r.last_seen >= self.s.shed_keep_s:
+            return True
+        m.TELEMETRY_SHED.inc()
+        return False
+
     def on_message(self, topic: str, payload: bytes, now: float) -> None:
         if topic.endswith("/telemetry"):
             try:
@@ -57,7 +71,11 @@ class FleetStateService:
         while True:
             try:
                 async with aiomqtt.Client(
-                    self.s.mqtt_host, self.s.mqtt_port, identifier="fleet-state", protocol=aiomqtt.ProtocolVersion.V5
+                    self.s.mqtt_host,
+                    self.s.mqtt_port,
+                    identifier="fleet-state",
+                    protocol=aiomqtt.ProtocolVersion.V5,
+                    max_queued_incoming_messages=self.s.ingest_queue_max,  # hard bound on memory
                 ) as c:
                     await c.subscribe(topics.shared("ingest", topics.TELEMETRY_ALL), qos=0)
                     await c.subscribe(topics.shared("ingest", topics.STATUS_ALL), qos=1)
@@ -66,9 +84,13 @@ class FleetStateService:
                     try:
                         n = 0
                         async for msg in c.messages:
-                            self.on_message(str(msg.topic), msg.payload, time.monotonic())
+                            now = time.monotonic()
+                            topic = str(msg.topic)
+                            if self.admit(topic, len(c.messages), now):
+                                self.on_message(topic, msg.payload, now)
                             n += 1
                             if n % 200 == 0:
+                                m.INGEST_QUEUE.set(len(c.messages))
                                 await asyncio.sleep(0)  # a backlog never yields on its own: let publishers run
                     finally:
                         pub.cancel()
