@@ -1,0 +1,355 @@
+# Robot Fleet Management Platform — Architecture
+
+> Status: **Proposed (Phase 0).** No application code exists yet. Deviations made during implementation must be
+> recorded in §13 (Key decisions) and reflected here. Problems this design must survive are in §14.
+>
+> Goal: simulate a warehouse with **1,000 robots** (design headroom to **10,000**) that stream telemetry, receive
+> tasks from a scheduler, fail in realistic ways, and are monitored from a dashboard. Secondary goal: a learning
+> vehicle for modern Python (asyncio, typing, testing) and a stepping stone to AI planning and robot control.
+
+---
+
+## 1. Principles
+
+1. **Robots are untrusted, unreliable peers.** Every message may be late, duplicated, reordered, or missing. The
+   backend never blocks on a robot and never assumes a command was executed until the robot confirms it.
+2. **One source of truth per fact.** Task/assignment state lives in PostgreSQL; live robot state lives in the
+   Fleet State service's memory and is rebuildable from telemetry (§6).
+3. **Pure core, I/O at the edges.** Domain logic (state machine, scheduler scoring, liveness rules, path cost) is plain
+   Python with no network/DB imports, so it is unit-testable without containers.
+4. **Idempotent, fenced commands.** Every assignment carries `(task_id, attempt, lease_epoch)`; stale acks are rejected.
+   A task is never executed by two robots at once from the backend's point of view.
+5. **Bounded everything.** Queues, batch sizes, per-robot rates and timeouts have explicit limits; overload sheds or
+   degrades telemetry, never task commands.
+6. **Observable by default.** Every service exports Prometheus metrics and structured JSON logs with `robot_id`/`task_id`.
+7. **Failure is a feature.** The chaos layer is part of the product; every failure scenario in §14 has an automated test.
+8. **Cost is a metric.** Messages/s, bytes/s, DB writes/s and CPU per 1,000 robots are measured and reported (§10.3).
+
+## 2. System context and topology
+
+```mermaid
+flowchart LR
+    subgraph SIM[Simulator process(es)]
+        R1[Virtual robots 0..N<br/>asyncio tasks]
+        CH[Chaos controller]
+    end
+    TP[Toxiproxy<br/>latency / loss / cut]
+    MQ[(MQTT broker<br/>Mosquitto)]
+    subgraph BE[Backend]
+        ING[Ingest / Fleet State svc]
+        SCH[Scheduler svc]
+        API[API + Dashboard svc<br/>FastAPI + WebSocket]
+    end
+    PG[(PostgreSQL)]
+    PROM[(Prometheus)]
+    GR[Grafana]
+    OP([Operator browser])
+
+    R1 -- telemetry / acks --> TP --> MQ
+    MQ -- commands --> TP --> R1
+    CH -. fault injection .-> R1
+    CH -. toxics .-> TP
+    MQ --> ING
+    ING -- robot events --> SCH
+    SCH -- assignments --> MQ
+    SCH <--> PG
+    ING --> PG
+    API <--> PG
+    API <-- live snapshot --> ING
+    OP --> API
+    OP --> GR
+    PROM -- scrape --> ING & SCH & API & SIM
+    GR --> PROM
+```
+
+| Process / module | Responsibility | Scales / state | Notes |
+|---|---|---|---|
+| `simulator` | Runs N virtual robots as asyncio tasks: kinematics on a grid, battery, task execution, telemetry, faults | Stateless across restarts; shard by robot-id range (`--robots 0-999`) | One process ≈ 1,000–2,000 robots (to be measured, P5-03) |
+| `chaos` (inside simulator + Toxiproxy) | Network latency/loss/partition, robot crash/stuck/battery-death, burst overload | Scenario files (YAML) | Deterministic with seed |
+| Mosquitto | MQTT transport, QoS 0 telemetry, QoS 1 commands/acks, Last-Will for abrupt disconnect | Single node locally; EMQX cluster at 10k (D-03) | |
+| `fleet_state` (ingest) | Consume telemetry, maintain live robot registry, liveness detection, emit robot events | In-memory registry; partitionable by `hash(robot_id)` via MQTT shared subscriptions | Rebuilds from telemetry in ≤ 2 heartbeats after restart |
+| `scheduler` | Task queue, assignment, leases, reassignment on failure | Single active leader (Postgres advisory lock); hot standby | Tick-based (every 500 ms) batch assignment |
+| `api` | REST for tasks/robots, WebSocket live map, serves dashboard UI | Stateless, horizontally scalable | |
+| PostgreSQL | Tasks, assignments, robot registry (static), event log | Single instance | Telemetry is **not** stored row-per-message (§8) |
+| Prometheus + Grafana | Metrics, SLO dashboards, alerts | | |
+
+## 3. Repository structure and dependency rules
+
+```
+fleet/
+  domain/          pure models + rules: robot state machine, task FSM, liveness, scoring, grid/path cost
+  messaging/       MQTT topics, message schemas (pydantic), codec, client wrapper
+  sim/             virtual robot, warehouse map, simulator runner, chaos injectors, scenarios
+  fleet_state/     ingest service: registry, liveness monitor, event publisher
+  scheduler/       scheduler service: queue, assigner, lease manager, reassignment
+  api/             FastAPI app, WebSocket hub, static dashboard (HTML + JS canvas)
+  storage/         SQLAlchemy/asyncpg repositories, migrations (Alembic)
+  observability/   metrics registry, logging setup
+  config.py        pydantic-settings
+tests/
+  unit/            domain only, no I/O
+  integration/     against docker-compose services
+  chaos/           scenario-driven end-to-end tests
+deploy/            docker-compose.yml, mosquitto.conf, prometheus.yml, grafana dashboards, toxiproxy.json
+scenarios/         chaos scenario YAML files
+```
+
+Rules (enforced by `import-linter` contract in CI, P1-03):
+- `fleet.domain` imports only stdlib + pydantic. Nothing in `domain` imports `messaging`, `storage`, `api`, `sim`.
+- `sim` may import `domain` and `messaging`; **never** `scheduler`, `fleet_state`, `storage` (the simulator only sees
+  what a real robot would see).
+- Services (`fleet_state`, `scheduler`, `api`) may import `domain`, `messaging`, `storage`, `observability`, but not
+  each other — they communicate over MQTT/DB only.
+
+## 4. Component responsibilities
+
+| Component | Owns | Must not |
+|---|---|---|
+| Virtual robot | Its pose, battery, current task progress, outbound telemetry | Decide which task to do; talk to DB |
+| Chaos controller | Fault schedule and its seed | Alter backend code paths |
+| Fleet State | Live state + `last_seen` per robot, liveness verdicts (`ONLINE/SUSPECT/OFFLINE`) | Assign tasks |
+| Scheduler | Task FSM, assignment decisions, leases, retries | Trust telemetry older than lease epoch; block on robot I/O |
+| API | Read models, task submission, operator commands (pause robot, drain zone) | Mutate assignments directly (it asks the scheduler via DB/command table) |
+| Storage | Schema, transactions, migrations | Business rules |
+
+## 5. Core model / state machines
+
+### 5.1 Robot (as seen by the backend)
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE: first heartbeat
+    IDLE --> ASSIGNED: scheduler assigns (cmd sent)
+    ASSIGNED --> BUSY: robot ack (epoch matches)
+    ASSIGNED --> IDLE: ack timeout (5 s)
+    BUSY --> IDLE: task completed
+    BUSY --> FAULTED: robot reports fault
+    IDLE --> CHARGING: battery < 20%
+    CHARGING --> IDLE: battery >= 90%
+    IDLE --> SUSPECT: no telemetry 3 s
+    ASSIGNED --> SUSPECT: no telemetry 3 s
+    BUSY --> SUSPECT: no telemetry 3 s
+    CHARGING --> SUSPECT: no telemetry 3 s
+    SUSPECT --> (prev): telemetry resumes
+    SUSPECT --> OFFLINE: no telemetry 10 s or MQTT Last-Will
+    FAULTED --> MAINTENANCE: operator
+    OFFLINE --> IDLE: rejoin (re-register, new epoch)
+    MAINTENANCE --> IDLE: operator
+```
+
+| From | To | Trigger | Guard | Side effects |
+|---|---|---|---|---|
+| any active | SUSPECT | `now - last_seen > T_suspect` (3 s) | — | Stop new assignments to robot; metric |
+| SUSPECT | OFFLINE | `> T_offline` (10 s) **or** Last-Will | — | Emit `robot.offline`; scheduler revokes lease, task → `PENDING` (attempt+1) |
+| BUSY | FAULTED | telemetry `fault != null` | — | Emit `robot.faulted`; task reassigned immediately |
+| OFFLINE | IDLE | heartbeat after offline | new `session_id` | Bump `lease_epoch`; robot told to drop any old task |
+
+Thresholds are config; defaults assume 1 Hz heartbeat (D-05).
+
+### 5.2 Task
+
+`PENDING → ASSIGNED → IN_PROGRESS → COMPLETED` with `ASSIGNED/IN_PROGRESS → PENDING` on lease loss (attempt+1),
+`→ FAILED` after `max_attempts` (3), `→ CANCELLED` by operator. Each transition is one SQL transaction with a
+compare-and-set on `(status, attempt)`.
+
+## 6. Sources of truth
+
+| Question | Authoritative source | Mirror / cache | On disagreement |
+|---|---|---|---|
+| Which robot owns task X? | `assignments` row with active lease in Postgres | Scheduler memory | DB wins; scheduler reloads |
+| Where is robot R / battery? | Latest telemetry in Fleet State memory | Postgres snapshot every 30 s; dashboard | Newest `seq` wins |
+| Is robot R alive? | Fleet State liveness monitor | — | — |
+| What is robot R doing? | Robot's own report, validated against lease epoch | Backend robot FSM | Stale epoch → robot told to abort |
+
+## 7. Subsystem designs
+
+### 7.1 Warehouse model
+2D grid (default 200×100 cells) with shelves, aisles, pick stations, chargers. Robots move one cell per tick along
+A* paths (`domain/grid.py`). Collision avoidance is **out of scope for v1** (robots may share cells); reservation-based
+multi-agent path finding is a Phase 7 stretch (bridge to robotics/AI).
+
+### 7.2 Messaging (MQTT topics)
+| Topic | Direction | QoS | Payload |
+|---|---|---|---|
+| `fleet/{robot_id}/telemetry` | robot → backend | 0 | `{seq, ts, pose, battery, state, task_id, epoch, fault}` |
+| `fleet/{robot_id}/cmd` | backend → robot | 1 | `{cmd: assign|abort|pause|resume, task, epoch}` |
+| `fleet/{robot_id}/ack` | robot → backend | 1 | `{cmd_id, epoch, result}` |
+| `fleet/{robot_id}/status` | broker (Last-Will) | 1, retained | `{online: false}` |
+
+Schemas are pydantic v2 models; JSON for v1, msgpack later if bandwidth is the bottleneck (measure first, D-06).
+Ingest uses shared subscription `$share/ingest/fleet/+/telemetry` so N ingest workers split load.
+
+### 7.3 Telemetry ingest & liveness
+- Each message updates `RobotRecord` in a dict keyed by id; out-of-order (`seq <= last_seq`) dropped.
+- Liveness: one async loop every 500 ms scans a **timing wheel / min-heap** of `last_seen` (O(log n) per update) rather
+  than all robots — matters at 10k.
+- Events (`robot.offline`, `robot.faulted`, `robot.online`) published to `fleet/_events` (QoS 1) for the scheduler.
+
+### 7.4 Scheduler
+- Tick every 500 ms: load `PENDING` tasks (priority, age), candidate robots = `IDLE` & battery > 30% & not SUSPECT.
+- v1 assignment: greedy by score = path distance + battery penalty; v2: Hungarian/min-cost matching per batch
+  (scipy `linear_sum_assignment`) — compared in P4-04. Later: learned policy (Phase 7).
+- Assignment = DB txn (task `PENDING→ASSIGNED`, insert lease with `epoch`, `expires_at = now + 5 s`) **then** publish
+  cmd. Ack extends lease to task deadline; heartbeat-carried `task_id+epoch` renews it.
+- Lease reaper: expired leases → task back to `PENDING` with `attempt+1`; robot sent `abort` (best effort).
+- Leader election via `pg_try_advisory_lock` so two schedulers never both assign.
+
+### 7.5 Chaos simulation
+Scenario YAML: `at: 30s, action: partition, target: robots[0:100], duration: 20s`. Actions:
+`latency`, `packet_loss`, `partition` (Toxiproxy), `crash` (robot task killed, no Last-Will), `disconnect`
+(clean MQTT drop → Last-Will), `stuck` (robot alive but no progress), `battery_drain`, `fault`, `burst`
+(10× telemetry rate), `task_flood` (submit 10k tasks). Seeded RNG → reproducible runs.
+
+### 7.6 Overload & backpressure
+- Ingest uses a bounded `asyncio.Queue`; when full, **telemetry for robots with no active task is sampled down**
+  (keep every k-th), commands/acks/events never dropped. Metric `telemetry_shed_total`.
+- API WebSocket sends a downsampled snapshot (≤ 5 Hz, delta-encoded), never per-message fan-out.
+- Task API rate-limited; scheduler batch capped (e.g. 500 assignments/tick).
+
+### 7.7 Dashboard
+- Live map (HTML canvas): robots colored by state, chargers, zones.
+- KPIs: robots by state, tasks/min throughput, avg task latency (created→completed), p95 assignment latency, utilization,
+  reassignment count, offline detections, messages/s, shed rate.
+- Grafana for time-series + alerts; the custom page for the operator's live view.
+
+## 8. Persistence / data model and transaction boundaries
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `robots` | `id, model, home_zone, registered_at, decommissioned` | Static registry |
+| `tasks` | `id, kind, pickup, dropoff, priority, status, attempt, created_at, completed_at` | Index `(status, priority, created_at)` |
+| `assignments` | `id, task_id, robot_id, epoch, status, assigned_at, expires_at, ended_reason` | Partial unique index: one active per task, one active per robot |
+| `robot_snapshots` | `robot_id, ts, pose, battery, state` | Every 30 s per robot (≈ 33 rows/s at 1k), retention 7 days |
+| `events` | `ts, kind, robot_id, task_id, payload` | Audit trail of FSM transitions |
+
+Raw telemetry is not persisted (≈ 1,000 msg/s at 1k robots, 10,000 at 10k): aggregates go to Prometheus, snapshots
+to Postgres. Partial unique indexes are the hard guarantee for invariant "no double assignment".
+
+## 9. Sequence diagrams
+
+### 9.1 Main flow: task assignment and completion
+
+```mermaid
+sequenceDiagram
+    participant API
+    participant DB as Postgres
+    participant S as Scheduler
+    participant B as MQTT
+    participant R as Robot
+    participant F as FleetState
+    API->>DB: INSERT task (PENDING)
+    R->>B: telemetry (IDLE) 1 Hz
+    B->>F: telemetry
+    S->>F: candidates (IDLE robots)
+    S->>DB: txn: task ASSIGNED, lease(epoch=7, exp=+5s)
+    S->>B: cmd assign(task, epoch=7)
+    B->>R: cmd
+    R->>B: ack(epoch=7)
+    B->>S: ack
+    S->>DB: task IN_PROGRESS, extend lease
+    R->>B: telemetry (BUSY, task, epoch 7) ...
+    R->>B: ack(completed)
+    S->>DB: task COMPLETED, lease closed
+```
+
+### 9.2 Failure / recovery flows
+
+**Robot disconnects mid-task**
+
+```mermaid
+sequenceDiagram
+    participant R1 as Robot A
+    participant F as FleetState
+    participant S as Scheduler
+    participant DB as Postgres
+    participant R2 as Robot B
+    R1-xF: telemetry stops (partition)
+    F->>F: 3 s → SUSPECT
+    F->>S: 10 s → robot.offline(A)
+    S->>DB: txn: revoke lease(epoch 7), task PENDING attempt=2
+    S->>DB: txn: assign to B, epoch 8
+    S->>R2: cmd assign(task, epoch 8)
+    Note over R1: partition heals
+    R1->>F: telemetry (BUSY, task, epoch 7)
+    F->>S: stale epoch
+    S->>R1: cmd abort(task)
+```
+
+**Faulted robot:** telemetry `fault` → immediate reassignment (no 10 s wait).
+**Scheduler crash:** standby acquires advisory lock, reloads active leases from DB; robots keep working.
+**Broker restart:** robots reconnect with backoff + jitter; FleetState marks no-one OFFLINE during a global outage
+(if > 50% go silent simultaneously, it enters `DEGRADED` mode and freezes reassignment — PS-07).
+
+## 10. Observability
+
+### 10.1 Metrics (Prometheus)
+`fleet_robots{state}`, `fleet_telemetry_msgs_total`, `fleet_telemetry_shed_total`, `fleet_ingest_lag_seconds`,
+`fleet_offline_detection_seconds` (histogram: fault time → OFFLINE), `sched_assign_latency_seconds`,
+`sched_reassignments_total{reason}`, `tasks_total{status}`, `task_e2e_seconds`, process CPU/RSS.
+
+### 10.2 Logs
+JSON via `structlog`, fields `service, robot_id, task_id, epoch, event`.
+
+### 10.3 Cost model
+A benchmark (P5-03) reports for 1k / 5k / 10k robots: msgs/s, MB/s, CPU cores and RAM per service, DB writes/s.
+Output a table used to extrapolate cost per 1,000 robots.
+
+## 11. Security model
+
+Local/dev: single-tenant, no auth. Production-shape (Phase 6): MQTT username per robot + ACL so robot `r42` can only
+publish `fleet/r42/#` and subscribe `fleet/r42/cmd`; TLS on broker; API with token auth; operator actions audited
+in `events`. Robots are never trusted for identity beyond their credentials.
+
+## 12. Local vs production
+
+| Aspect | Local (this repo) | Production at 10k |
+|---|---|---|
+| Broker | Mosquitto single | EMQX/HiveMQ cluster |
+| Ingest | 1 process | K workers via shared subscription, partitioned |
+| Scheduler | 1 active (+ optional standby) | Leader + standby; zone sharding if needed |
+| DB | Postgres in Docker | Managed Postgres + read replica |
+| Simulator | 1–N processes | Real robots |
+| Deploy | docker compose | Kubernetes |
+
+## 13. Key decisions
+
+| ID | Decision | Alternatives considered | Why | Status |
+|---|---|---|---|---|
+| D-01 | Python 3.12 + asyncio for all services | Go, Rust | Learning goal; asyncio handles 1k+ I/O-bound robots per process | ACCEPTED |
+| D-02 | MQTT as robot transport | NATS, Kafka, gRPC streams, ROS 2 DDS | IoT standard, Last-Will gives free disconnect signal, QoS per topic, cheap per device | PROPOSED |
+| D-03 | Mosquitto locally, EMQX noted for scale | EMQX locally | Simplest; scale path documented | PROPOSED |
+| D-04 | PostgreSQL for tasks/leases | Redis, etcd | Transactions + unique indexes enforce no-double-assignment | PROPOSED |
+| D-05 | 1 Hz heartbeat, SUSPECT 3 s, OFFLINE 10 s | Faster heartbeat | Detection < 10 s within cost budget; tunable | PROPOSED |
+| D-06 | JSON payloads in v1 | msgpack/protobuf | Debuggable; switch only if P5-03 shows bandwidth bottleneck | PROPOSED |
+| D-07 | Lease + epoch fencing for assignments | Plain status flag | Prevents split-brain double execution after partitions | ACCEPTED |
+| D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | PROPOSED |
+| D-09 | Tooling: uv, ruff, mypy (strict on domain), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | PROPOSED |
+| D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | PROPOSED |
+| D-11 | Libraries: aiomqtt, asyncpg/SQLAlchemy 2 async, Alembic, pydantic v2, prometheus-client, structlog | — | Versions to be pinned after verification in P1-01 | PROPOSED |
+
+## 14. Problems and risks
+
+| ID | Problem | Solution | Residual risk | Verified by |
+|---|---|---|---|---|
+| PS-01 | Detect lost robots quickly without false positives | Heartbeat + 2-stage SUSPECT/OFFLINE + Last-Will | Detection ≤ 10 s; jittery networks may flap → hysteresis | P3-02, CH-partition |
+| PS-02 | Task of failed robot must be reassigned exactly once | Lease expiry/offline event → CAS txn `attempt+1` | — | P4-03, CH-crash |
+| PS-03 | Partitioned robot comes back and keeps working on reassigned task (double execution) | Epoch fencing; stale epoch → abort | Physical work already done can't be undone (log it) | P4-03, CH-partition-heal |
+| PS-04 | Duplicate / reordered messages | `seq` per robot, idempotent ack handling by `cmd_id` | — | P3-01 unit |
+| PS-05 | Telemetry overload starves commands | Separate topics/QoS, bounded queue, shed idle telemetry first | Degraded map freshness | P5-02, CH-burst |
+| PS-06 | Scheduler crash or two schedulers | Advisory-lock leader, state in DB | Failover gap ≤ lock check interval | P4-05 |
+| PS-07 | Mass disconnect (broker/network outage) triggers reassignment storm | DEGRADED mode: if > 50% silent, freeze reassignment | Tasks stall during outage | P5-04, CH-broker-down |
+| PS-08 | Reconnect thundering herd after outage | Exponential backoff + full jitter in robot client | — | P5-04 |
+| PS-09 | Robot stuck (alive, no progress) | Progress watchdog: no pose change for 30 s while BUSY → FAULTED | — | P3-03, CH-stuck |
+| PS-10 | Low battery robot takes task and dies | Battery filter in scoring + auto-charge | — | P4-02 unit |
+| PS-11 | Liveness scan O(n) at 10k | Min-heap / timing wheel | — | P5-03 bench |
+| PS-12 | Cost grows linearly with telemetry | Snapshot not raw persistence, adaptive rate (idle robots 0.2 Hz) | — | P5-03 |
+| PS-13 | Simulator itself becomes bottleneck (GIL) | Shard robots across processes | — | P2-04, P5-03 |
+| PS-14 | Non-reproducible chaos bugs | Seeded scenarios, event log | — | P5-01 |
+
+## 15. Open questions (resolve before the Phase 0 gate)
+
+1. MQTT (D-02) vs NATS: MQTT chosen for IoT realism — confirm.
+2. Is persisting per-30 s snapshots in Postgres enough, or do you want full telemetry history (e.g. TimescaleDB)?
+3. Collision avoidance / multi-agent path finding: keep as Phase 7 stretch, or required in v1?
+4. Dashboard: custom page + Grafana OK, or prefer a React frontend?
+5. Phase 7 direction for AI: learned scheduling (RL), MAPF, or ROS 2 / Gazebo bridge for a single real-physics robot?

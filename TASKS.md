@@ -1,0 +1,443 @@
+# TASKS — Robot Fleet Management Platform
+
+A Python platform that simulates a warehouse of 1,000 robots (designed for 10,000) streaming telemetry over MQTT, a
+backend that tracks state, detects disconnects, schedules and reassigns tasks, a chaos layer for network faults and
+overload, and a dashboard for fleet performance — built as a learning path toward AI and robot control. This file is
+the single source of truth for progress and is updated after every task.
+
+---
+
+## 📊 Progress Summary
+
+> **Update this section after every task status change.** Regenerate the tables with
+> `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
+
+**Last updated:** 2026-11-30 · **Current phase:** Phase 0 (review pending) · **Next task:** Phase 0 review (P0-05)
+
+| Metric | Value |
+|---|---|
+| Total tasks | 34 |
+| ✅ Done | 0 |
+| 🟨 Implemented, verifying | 4 |
+| 🟦 In progress | 0 |
+| ⛔ Blocked | 0 |
+| ⬜ Not started | 30 |
+| Completion (tasks) | 0% |
+| Estimated effort (total) | 142 h |
+| Estimated effort (done tasks) | 0 h |
+| Actual effort spent | 0 h |
+| Remaining estimate | 142 h |
+| Completion (effort) | 0% |
+
+```
+Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0/34 tasks, 0/142 h)
+```
+
+### By phase
+
+| Phase | Theme | Tasks | ✅ | 🟨 | 🟦 | ⛔ | ⬜ | Est (h) | Actual (h) | Progress |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Requirements, architecture, risks | 5 | 0 | 4 | 0 | 0 | 1 | 11 | 0 | 0% |
+| 1 | Foundation & tooling | 4 | 0 | 0 | 0 | 0 | 4 | 10 | 0 | 0% |
+| 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
+| 3 | Telemetry ingest & liveness | 4 | 0 | 0 | 0 | 0 | 4 | 16 | 0 | 0% |
+| 4 | Scheduler & reassignment | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
+| 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
+| 6 | Dashboard, observability, security | 4 | 0 | 0 | 0 | 0 | 4 | 15 | 0 | 0% |
+| 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
+| **Total** | | **34** | **0** | **4** | **0** | **0** | **30** | **142** | **0** | **0%** |
+
+### Task tracker
+
+Estimates are engineering hours including tests. *Actual* is filled in when a task reaches ✅.
+
+| ID | Task | Status | Est (h) | Actual (h) | Started | Done | Notes |
+|---|---|---|---|---|---|---|---|
+| P0-01 | Requirements, scope, glossary | 🟨 | 2 | — | 2026-11-30 | — | ARCHITECTURE §1, intro |
+| P0-02 | Architecture, topology, module rules | 🟨 | 3 | — | 2026-11-30 | — | ARCHITECTURE §2–4, §7 |
+| P0-03 | State machines, data model, sequences | 🟨 | 3 | — | 2026-11-30 | — | ARCHITECTURE §5, §8, §9 |
+| P0-04 | Problems/risks, decisions, versions | 🟨 | 2 | — | 2026-11-30 | — | ARCHITECTURE §13–15 |
+| P0-05 | Phase 0 review gate | ⬜ | 1 | — | — | — | user review |
+| P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ⬜ | 3 | — | — | — | |
+| P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ⬜ | 3 | — | — | — | |
+| P1-03 | CI (GitHub Actions) + import-linter contracts | ⬜ | 2 | — | — | — | |
+| P1-04 | Config, structured logging, metrics helpers | ⬜ | 2 | — | — | — | |
+| P2-01 | Domain models + message schemas | ⬜ | 4 | — | — | — | |
+| P2-02 | Warehouse grid + A* path planning | ⬜ | 4 | — | — | — | |
+| P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ⬜ | 6 | — | — | — | |
+| P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ⬜ | 4 | — | — | — | |
+| P3-01 | Fleet State ingest + registry (seq, dedupe) | ⬜ | 5 | — | — | — | |
+| P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
+| P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
+| P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
+| P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
+| P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
+| P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
+| P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
+| P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
+| P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
+| P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
+| P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
+| P5-04 | Mass-outage DEGRADED mode + thundering herd test | ⬜ | 4 | — | — | — | |
+| P5-05 | Chaos E2E test suite | ⬜ | 5 | — | — | — | |
+| P6-01 | Live dashboard (WebSocket + canvas map + KPIs) | ⬜ | 6 | — | — | — | |
+| P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
+| P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
+| P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
+| P7-01 | Multi-agent path finding (reservation table) | ⬜ | 8 | — | — | — | stretch |
+| P7-02 | RL / learned dispatch policy vs heuristic | ⬜ | 10 | — | — | — | stretch |
+| P7-03 | ROS 2 bridge for one simulated robot | ⬜ | 8 | — | — | — | stretch |
+
+### Update log
+
+Newest first. One line per status change or backlog amendment.
+
+| Date | Task | Change | Note |
+|---|---|---|---|
+| 2026-11-30 | P0-01..P0-04 | ⬜ → 🟨 | docs written, pending review |
+| 2026-11-30 | — | TASKS.md created | |
+
+---
+
+## Ground rules
+
+1. **Gate:** no application code until every Phase 0 task is ✅ and the Phase 0 review passes.
+2. **Done means verified:** ✅ only when acceptance criteria are met and tests pass with real output under *Evidence*.
+3. **No fabricated results:** evidence is real command output (trimmed) or `manual:` notes of what a human actually did;
+   unperformed checks are written `UNVERIFIED`.
+4. **Scope discipline:** no extra infrastructure/abstractions without a recorded decision (`D-xx`) in docs/ARCHITECTURE.md.
+5. **Keep the Progress Summary current:** every status change updates the task block, tracker row, phase/overall
+   totals, and the Update log.
+6. **Version control:** one commit per completed task, message `<TaskID>: <summary>`, pushed to `main`; the TASKS.md
+   update is part of that commit.
+
+### Status legend
+
+| Symbol | Meaning |
+|---|---|
+| ⬜ | Not started |
+| 🟦 | In progress |
+| 🟨 | Implemented / written, verification or review pending |
+| ✅ | Done — acceptance met, tests pass, evidence recorded |
+| ⛔ | Blocked (reason noted) |
+
+### Learning notes (Python → AI/robotics)
+
+Each phase practises specific skills: P1 tooling & typing · P2 dataclasses/pydantic, algorithms (A*), asyncio ·
+P3 concurrency, data structures (heaps), MQTT · P4 SQL transactions, distributed coordination (leases, fencing) ·
+P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, reinforcement learning, ROS 2.
+
+---
+
+# Phase 0 — Requirements, architecture, problems & solutions
+
+### P0-01 — Requirements, scope, and glossary
+- **Objective:** Capture functional requirements (telemetry, state tracking, scheduling, disconnect detection, reassignment, dashboard, chaos) and non-functional ones (1k robots, design for 10k, safety, stability, cost).
+- **Dependencies:** none
+- **Files/Components:** `docs/ARCHITECTURE.md` intro, §1
+- **Implementation details:** Principles are testable; glossary terms: lease, epoch, SUSPECT/OFFLINE, shedding.
+- **Acceptance criteria:** Every spec bullet maps to a row in *Traceability*.
+- **Test cases:** Review.
+- **Status:** 🟨
+- **Evidence:** —
+
+### P0-02 — Architecture, topology, module rules
+- **Objective:** Define processes, transport, module layout and import rules.
+- **Dependencies:** P0-01
+- **Files/Components:** ARCHITECTURE §2–4, §7, §12
+- **Implementation details:** MQTT topics/QoS, ingest partitioning, scheduler tick design, chaos actions, backpressure.
+- **Acceptance criteria:** Each later task can cite a section.
+- **Test cases:** Review.
+- **Status:** 🟨
+- **Evidence:** —
+
+### P0-03 — State machines, data model, sequences
+- **Objective:** Robot and task FSMs, tables, main and failure sequence diagrams.
+- **Dependencies:** P0-02
+- **Files/Components:** ARCHITECTURE §5, §6, §8, §9
+- **Acceptance criteria:** Every transition has trigger/guard/side effects; no-double-assignment enforced by schema.
+- **Test cases:** Review.
+- **Status:** 🟨
+- **Evidence:** —
+
+### P0-04 — Problems/risks, decisions, versions
+- **Objective:** PS-01..PS-14 each with solution and verifying task; decisions D-01..D-11.
+- **Dependencies:** P0-03
+- **Files/Components:** ARCHITECTURE §13–15
+- **Implementation details:** Library versions remain PROPOSED until P1-01 verifies them.
+- **Acceptance criteria:** Every PS names a task/test.
+- **Test cases:** Review.
+- **Status:** 🟨
+- **Evidence:** —
+
+### P0-05 — Phase 0 review gate
+- **Objective:** User reviews docs and answers open questions (ARCHITECTURE §15).
+- **Dependencies:** P0-01..P0-04
+- **Acceptance criteria:** Open questions resolved and recorded as decisions; P0 tasks → ✅.
+- **Test cases:** —
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 1 — Foundation & tooling
+
+### P1-01 — Project skeleton and version pinning
+- **Objective:** `pyproject.toml` (uv), package layout from ARCHITECTURE §3, ruff, mypy, pytest + pytest-asyncio.
+- **Dependencies:** P0-05
+- **Files/Components:** `pyproject.toml`, `fleet/`, `tests/`
+- **Implementation details:** Verify latest stable versions of D-11 libraries; record them, mark D-09/D-11 ACCEPTED.
+- **Acceptance criteria:** `uv run ruff check`, `uv run mypy fleet`, `uv run pytest` all pass on an empty smoke test.
+- **Test cases:** smoke test imports package.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P1-02 — Local infrastructure via docker compose
+- **Objective:** Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy with health checks.
+- **Dependencies:** P1-01
+- **Files/Components:** `deploy/`
+- **Acceptance criteria:** `docker compose up -d` → all healthy; `mosquitto_pub/sub` round-trip through Toxiproxy works.
+- **Test cases:** integration test publishing and receiving one message via proxy.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P1-03 — CI and dependency contracts
+- **Objective:** GitHub Actions running lint, type check, unit tests; import-linter contracts from §3.
+- **Dependencies:** P1-01
+- **Acceptance criteria:** CI green; a deliberate forbidden import fails the contract locally.
+- **Test cases:** contract check.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P1-04 — Config, logging, metrics helpers
+- **Objective:** pydantic-settings config, structlog JSON logs, prometheus-client helper.
+- **Dependencies:** P1-01
+- **Acceptance criteria:** env overrides work; `/metrics` served by a sample app.
+- **Test cases:** unit tests for config parsing.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 2 — Domain core & simulator
+
+### P2-01 — Domain models and message schemas
+- **Objective:** Robot/task enums & FSM transition functions (pure), pydantic message models (§7.2).
+- **Dependencies:** P1-01
+- **Files/Components:** `fleet/domain/`, `fleet/messaging/schemas.py`
+- **Acceptance criteria:** Illegal transitions raise; round-trip encode/decode for every message.
+- **Test cases:** table-driven tests covering every row in §5.1 and §5.2; property tests (hypothesis) for codec.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P2-02 — Warehouse grid and A* planning
+- **Objective:** Grid map loader (shelves, aisles, stations, chargers), A* with Manhattan heuristic.
+- **Dependencies:** P2-01
+- **Acceptance criteria:** Shortest path on known maps; unreachable → None; 200×100 path < 5 ms average.
+- **Test cases:** fixed maps, blocked goals, benchmark.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P2-03 — Virtual robot
+- **Objective:** asyncio robot: moves along path, drains/charges battery, executes assigned task, publishes telemetry at 1 Hz (0.2 Hz idle), handles assign/abort with epoch.
+- **Dependencies:** P2-02, P1-02
+- **Acceptance criteria:** Robot completes an assigned task end-to-end against a stub backend; ignores stale-epoch commands.
+- **Test cases:** unit with fake clock + fake MQTT; integration with Mosquitto.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P2-04 — Simulator runner and sharding
+- **Objective:** CLI `fleet-sim --robots 0-999 --seed 42`; multi-process sharding; reconnect with exponential backoff + full jitter.
+- **Dependencies:** P2-03
+- **Acceptance criteria:** 1,000 robots publish at target rate with CPU measured and recorded; reconnect jitter distribution tested.
+- **Test cases:** rate test, backoff unit test.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 3 — Telemetry ingest & liveness
+
+### P3-01 — Fleet State ingest and registry
+- **Objective:** Shared-subscription consumer, registry, `seq` ordering, dedupe, snapshot API.
+- **Dependencies:** P2-01, P1-02
+- **Acceptance criteria:** Out-of-order/duplicate messages ignored (PS-04); ingest lag p95 < 200 ms at 1k robots.
+- **Test cases:** unit (reorder/dup), integration with simulator.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P3-02 — Liveness monitor
+- **Objective:** SUSPECT at 3 s, OFFLINE at 10 s or Last-Will; heap-based scan; events on `fleet/_events`.
+- **Dependencies:** P3-01
+- **Acceptance criteria:** Killed robot detected OFFLINE in ≤ 10.5 s; Last-Will path ≤ 2 s; no false OFFLINE under 30% packet loss for 60 s (PS-01).
+- **Test cases:** fake-clock unit tests; integration with Toxiproxy loss.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P3-03 — Stuck watchdog and fault events
+- **Objective:** BUSY with no progress for 30 s → FAULTED; telemetry `fault` → event.
+- **Dependencies:** P3-02
+- **Acceptance criteria:** PS-09 scenario detected.
+- **Test cases:** unit with fake clock.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P3-04 — Database schema and repositories
+- **Objective:** Alembic migrations for §8 tables; partial unique indexes; async repositories; periodic snapshots.
+- **Dependencies:** P1-02
+- **Acceptance criteria:** Inserting two active assignments for one task or one robot fails with constraint error.
+- **Test cases:** integration tests against Postgres.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 4 — Scheduler & reassignment
+
+### P4-01 — Task API
+- **Objective:** FastAPI endpoints: create (single/bulk), list/filter, cancel; task generator for simulations.
+- **Dependencies:** P3-04
+- **Acceptance criteria:** OpenAPI documented; validation errors return 422.
+- **Test cases:** API tests with httpx.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P4-02 — Scheduler v1 (greedy)
+- **Objective:** Tick loop, candidate filtering (IDLE, battery > 30%, not SUSPECT), distance + battery scoring, auto-charge.
+- **Dependencies:** P4-01, P3-02
+- **Acceptance criteria:** 1,000 robots / 5,000 tasks all complete in simulation; no low-battery assignment (PS-10).
+- **Test cases:** pure scoring unit tests; integration run.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P4-03 — Leases, epoch fencing, reassignment
+- **Objective:** Lease create/renew/expire, offline/fault-triggered reassignment with CAS, stale-epoch abort.
+- **Dependencies:** P4-02
+- **Acceptance criteria:** Each task reassigned exactly once per failure (PS-02); healed partition robot gets abort, task never has two active owners (PS-03).
+- **Test cases:** integration: kill robot mid-task; partition-heal scenario; concurrent reaper/ack race test.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P4-04 — Scheduler v2: batch matching
+- **Objective:** Min-cost matching per tick (scipy); compare throughput and travel distance with v1.
+- **Dependencies:** P4-02
+- **Acceptance criteria:** Comparison table recorded; strategy switchable by config.
+- **Test cases:** unit on small known instances.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P4-05 — Leader election and failover
+- **Objective:** Advisory-lock leadership; standby takes over and reloads leases.
+- **Dependencies:** P4-03
+- **Acceptance criteria:** Kill leader → standby assigns within 5 s; never two leaders (PS-06).
+- **Test cases:** integration with two scheduler processes.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 5 — Chaos, overload & scale
+
+### P5-01 — Chaos scenario engine
+- **Objective:** YAML scenarios (§7.5), seeded scheduler of actions, Toxiproxy driver, robot-side injectors.
+- **Dependencies:** P2-04, P1-02
+- **Acceptance criteria:** Same seed → same event timeline (PS-14).
+- **Test cases:** determinism test.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P5-02 — Backpressure and shedding
+- **Objective:** Bounded ingest queue, idle-telemetry sampling, command priority, API rate limits.
+- **Dependencies:** P3-01
+- **Acceptance criteria:** Under 10× burst, command/ack latency p95 stays < 500 ms; shed metric increases (PS-05).
+- **Test cases:** burst scenario.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P5-03 — Scale benchmark and cost report
+- **Objective:** Run 1k/5k/10k robots; record msgs/s, MB/s, CPU, RAM, DB writes/s; profile hot paths.
+- **Dependencies:** P4-03, P5-02
+- **Acceptance criteria:** Table in `docs/ARCHITECTURE.md` §10.3 with real numbers; bottlenecks identified (PS-11, PS-12, PS-13).
+- **Test cases:** benchmark script.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P5-04 — Mass outage handling
+- **Objective:** DEGRADED mode (> 50% silent → freeze reassignment); reconnect herd test.
+- **Dependencies:** P4-03
+- **Acceptance criteria:** Broker restart causes zero reassignments; reconnect spread over backoff window (PS-07, PS-08).
+- **Test cases:** broker-down scenario.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P5-05 — Chaos E2E suite
+- **Objective:** pytest suite running scenarios: partition, partition-heal, crash, disconnect, stuck, burst, broker-down, task-flood.
+- **Dependencies:** P5-01..P5-04
+- **Acceptance criteria:** All pass; invariants checked after each: no task lost, no double ownership, every failed robot detected.
+- **Test cases:** the suite itself.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 6 — Dashboard, observability, security
+
+### P6-01 — Live dashboard
+- **Objective:** WebSocket snapshot ≤ 5 Hz, canvas map colored by state, KPI panel (§7.7), chaos trigger buttons.
+- **Dependencies:** P4-03
+- **Acceptance criteria:** 1,000 robots render smoothly; KPIs match Prometheus.
+- **Test cases:** manual + WebSocket API test.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P6-02 — Grafana dashboards and alerts
+- **Objective:** Provisioned dashboards for §10.1 metrics; alerts for offline spike, ingest lag, shed rate.
+- **Dependencies:** P5-03
+- **Acceptance criteria:** Dashboards load from provisioning; alert fires in a chaos scenario.
+- **Test cases:** manual.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P6-03 — Security
+- **Objective:** Per-robot MQTT credentials + ACL, API token auth, audited operator actions (§11).
+- **Dependencies:** P6-01
+- **Acceptance criteria:** Robot r1 cannot publish to `fleet/r2/#`.
+- **Test cases:** integration ACL test.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P6-04 — README and demo
+- **Objective:** Setup guide, architecture summary, one-command demo with chaos.
+- **Dependencies:** P6-01
+- **Acceptance criteria:** Fresh clone → demo running following README.
+- **Test cases:** manual run.
+- **Status:** ⬜
+- **Evidence:** —
+
+# Phase 7 — Stretch: AI & robotics bridge
+
+### P7-01 — Multi-agent path finding
+- **Objective:** Reservation-table / prioritized planning to avoid collisions; measure deadlocks and throughput.
+- **Dependencies:** P5-05
+- **Acceptance criteria:** Zero cell conflicts in 1k-robot run.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P7-02 — Learned dispatch policy
+- **Objective:** Gymnasium env over the simulator; train RL/learned scoring; compare to v1/v2.
+- **Dependencies:** P4-04
+- **Acceptance criteria:** Comparison report with real numbers.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P7-03 — ROS 2 bridge
+- **Objective:** Bridge one ROS 2 (Gazebo/turtlebot sim) robot to the MQTT protocol.
+- **Dependencies:** P6-04
+- **Acceptance criteria:** ROS robot appears on dashboard and completes a task.
+- **Status:** ⬜
+- **Evidence:** —
+
+---
+
+## Traceability
+
+| Requirement / scenario | Implemented by | Verified by |
+|---|---|---|
+| Simulate 1,000 robots in a warehouse | P2-02, P2-03, P2-04 | P2-04, P5-03 |
+| Continuous telemetry | P2-03, P3-01 | P3-01 |
+| Backend tracks robot state | P3-01, P2-01 | P3-01 unit/integration |
+| Scheduler assigns tasks | P4-01, P4-02, P4-04 | P4-02, P4-04 |
+| Detect disconnected robots (PS-01) | P3-02 | P3-02, P5-05 |
+| Reassign tasks from failed robots (PS-02, PS-03, PS-09) | P3-03, P4-03 | P4-03, P5-05 |
+| Dashboard of fleet performance | P6-01, P6-02 | P6-01, P6-02 |
+| Simulate network faults, disconnects, overload (PS-05, PS-07, PS-08) | P5-01, P5-02, P5-04 | P5-05 |
+| Scale to 10,000, cost control (PS-11, PS-12, PS-13) | P3-02, P5-02, P5-03 | P5-03 |
+| Safety / stability (PS-06, PS-14) | P4-05, P5-01, P6-03 | P4-05, P5-01, P6-03 |
