@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-04
+**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-01
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 12 |
+| ✅ Done | 13 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 25 |
-| Completion (tasks) | 32% |
+| ⬜ Not started | 24 |
+| Completion (tasks) | 35% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 35 h |
-| Actual effort spent | 6.5 h |
-| Remaining estimate | 121 h |
-| Completion (effort) | 22% |
+| Estimated effort (done tasks) | 39 h |
+| Actual effort spent | 7.5 h |
+| Remaining estimate | 117 h |
+| Completion (effort) | 25% |
 
 ```
-Overall  [████░░░░░░░░░░░░░░░░]  22%  (12/37 tasks, 35/156 h)
+Overall  [█████░░░░░░░░░░░░░░░]  25%  (13/37 tasks, 39/156 h)
 ```
 
 ### By phase
@@ -39,13 +39,13 @@ Overall  [████░░░░░░░░░░░░░░░░]  22%  (1
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
-| 2 | Domain core & simulator | 4 | 3 | 0 | 0 | 0 | 1 | 18 | 3.5 | 78% |
+| 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **12** | **0** | **0** | **0** | **25** | **156** | **6.5** | **22%** |
+| **Total** | | **37** | **13** | **0** | **0** | **0** | **24** | **156** | **7.5** | **25%** |
 
 ### Task tracker
 
@@ -65,7 +65,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P2-01 | Domain models + message schemas | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | D-15 liveness ⟂ activity |
 | P2-02 | Warehouse grid + A* path planning | ✅ | 4 | 0.5 | 2026-11-30 | 2026-11-30 | 0.41 ms avg A* |
 | P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ✅ | 6 | 2 | 2026-11-30 | 2026-11-30 | brain/runner split |
-| P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ⬜ | 4 | — | — | — | |
+| P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | 1k robots ≈ 0.4 core |
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ⬜ | 5 | — | — | — | |
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
 | P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P2-04 | → ✅ | 1k robots ≈ 0.4 core |
 | 2026-11-30 | P2-03 | → ✅ | brain/runner split |
 | 2026-11-30 | P2-02 | → ✅ | 0.41 ms avg A* |
 | 2026-11-30 | P2-01 | → ✅ | D-15 liveness ⟂ activity |
@@ -265,8 +266,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P2-03
 - **Acceptance criteria:** 1,000 robots publish at target rate with CPU measured and recorded; reconnect jitter distribution tested.
 - **Test cases:** rate test, backoff unit test.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `fleet-sim --robots 0-999 --procs 4` (45 s run) + `scripts/telemetry_rate.py` → "msgs=16398 rate=988/s robots_seen=1000 window=16.6s". sim_stats per shard: 250/250 connected, cpu_s≈4.2 over 41.6 s wall (~10% of a core), rss≈52 MB; 0 errors. Unit: deterministic robot placement independent of sharding; full-jitter backoff bounds/spread.
 
 # Phase 3 — Telemetry ingest & liveness
 
