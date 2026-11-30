@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 1 · **Next task:** P1-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 6 |
+| ✅ Done | 7 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 31 |
-| Completion (tasks) | 16% |
+| ⬜ Not started | 30 |
+| Completion (tasks) | 19% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 14 h |
-| Actual effort spent | 1 h |
-| Remaining estimate | 142 h |
-| Completion (effort) | 9% |
+| Estimated effort (done tasks) | 17 h |
+| Actual effort spent | 2 h |
+| Remaining estimate | 139 h |
+| Completion (effort) | 11% |
 
 ```
-Overall  [██░░░░░░░░░░░░░░░░░░]   9%  (6/37 tasks, 14/156 h)
+Overall  [██░░░░░░░░░░░░░░░░░░]  11%  (7/37 tasks, 17/156 h)
 ```
 
 ### By phase
@@ -38,14 +38,14 @@ Overall  [██░░░░░░░░░░░░░░░░░░]   9%  (6
 | Phase | Theme | Tasks | ✅ | 🟨 | 🟦 | ⛔ | ⬜ | Est (h) | Actual (h) | Progress |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
-| 1 | Foundation & tooling | 4 | 1 | 0 | 0 | 0 | 3 | 10 | 1 | 30% |
+| 1 | Foundation & tooling | 4 | 2 | 0 | 0 | 0 | 2 | 10 | 2 | 60% |
 | 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **6** | **0** | **0** | **0** | **31** | **156** | **1** | **9%** |
+| **Total** | | **37** | **7** | **0** | **0** | **0** | **30** | **156** | **2** | **11%** |
 
 ### Task tracker
 
@@ -59,7 +59,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P0-04 | Problems/risks, decisions, versions | ✅ | 2 | — | 2026-11-30 | 2026-11-30 | approved |
 | P0-05 | Phase 0 review gate | ✅ | 1 | — | 2026-11-30 | 2026-11-30 | approved |
 | P1-01 | Project skeleton (uv, ruff, mypy, pytest), pin versions | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | src layout |
-| P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ⬜ | 3 | — | — | — | |
+| P1-02 | docker compose: Mosquitto, Postgres, Prometheus, Grafana, Toxiproxy | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | host ports offset (11883/15432/13000…) — local ports busy |
 | P1-03 | CI (GitHub Actions) + import-linter contracts | ⬜ | 2 | — | — | — | |
 | P1-04 | Config, structured logging, metrics helpers | ⬜ | 2 | — | — | — | |
 | P2-01 | Domain models + message schemas | ⬜ | 4 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P1-02 | → ✅ | host ports offset (11883/15432/13000…) — local ports busy |
+| 2026-11-30 | P1-02 | ⬜ → 🟦 | started |
 | 2026-11-30 | P1-01 | 🟦 → ✅ | skeleton, tooling, versions pinned |
 | 2026-11-30 | P1-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P0-05 | 🟨/⬜ → ✅ | Phase 0 review passed, defaults accepted |
@@ -207,8 +209,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Files/Components:** `deploy/`
 - **Acceptance criteria:** `docker compose up -d` → all healthy; `mosquitto_pub/sub` round-trip through Toxiproxy works.
 - **Test cases:** integration test publishing and receiving one message via proxy.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `docker compose up -d --wait` → mosquitto, toxiproxy, postgres, prometheus, grafana all (healthy). `pytest tests/integration` → 3 passed (MQTT pub via Toxiproxy :21883 received on :11883; Toxiproxy API lists mqtt; Postgres select 1).
 
 ### P1-03 — CI and dependency contracts
 - **Objective:** GitHub Actions running lint, type check, unit tests; import-linter contracts from §3.
