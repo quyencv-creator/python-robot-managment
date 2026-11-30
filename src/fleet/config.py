@@ -29,12 +29,14 @@ class Settings(BaseSettings):
     # Scheduler — §7.4
     scheduler_tick_s: float = 0.5
     ack_timeout_s: float = 5.0
+    lease_s: float = 15.0  # renewed by every heartbeat that shows the robot on the task
+    abort_resend_s: float = 5.0
     max_attempts: int = 3
     min_battery_assign: float = 30.0
     charge_below: float = 20.0
     charged_above: float = 90.0
     max_assign_per_tick: int = 500
-    scheduler_strategy: str = "greedy"  # greedy | matching
+    scheduler_strategy: str = "matching"  # greedy | matching (D-16)
 
     # Warehouse (all services must agree; simulator uses the same generator)
     map_width: int = 200

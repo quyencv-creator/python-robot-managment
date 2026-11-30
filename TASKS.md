@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 19 |
+| ✅ Done | 20 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 18 |
-| Completion (tasks) | 51% |
+| ⬜ Not started | 17 |
+| Completion (tasks) | 54% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 61 h |
-| Actual effort spent | 15 h |
-| Remaining estimate | 95 h |
-| Completion (effort) | 39% |
+| Estimated effort (done tasks) | 67 h |
+| Actual effort spent | 18 h |
+| Remaining estimate | 89 h |
+| Completion (effort) | 43% |
 
 ```
-Overall  [████████░░░░░░░░░░░░]  39%  (19/37 tasks, 61/156 h)
+Overall  [█████████░░░░░░░░░░░]  43%  (20/37 tasks, 67/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [████████░░░░░░░░░░░░]  39%  (1
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 1 | 0 | 0 | 0 | 5 | 26 | 1 | 12% |
+| 4 | Scheduler & reassignment | 6 | 2 | 0 | 0 | 0 | 4 | 26 | 4 | 35% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **19** | **0** | **0** | **0** | **18** | **156** | **15** | **39%** |
+| **Total** | | **37** | **20** | **0** | **0** | **0** | **17** | **156** | **18** | **43%** |
 
 ### Task tracker
 
@@ -72,7 +72,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-04 | DB schema + migrations + repositories | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | fencing = (robot_id, epoch), D-07a |
 | P3-05 | Read-only debug map (WebSocket + canvas) | ✅ | 3 | 2 | 2026-11-30 | 2026-11-30 | API on :18000 (8000 busy) |
 | P4-01 | Task API (create/list/cancel) | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | cancel → abort via scheduler |
-| P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
+| P4-02 | Scheduler v1: greedy scoring, battery/charging | ✅ | 6 | 3 | 2026-11-30 | 2026-11-30 | 1k robots × 5k tasks in 339 s |
 | P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
 | P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-02 | → ✅ | 1k robots × 5k tasks in 339 s |
 | 2026-11-30 | P4-01 | → ✅ | cancel → abort via scheduler |
 | 2026-11-30 | P3-05 | → ✅ | API on :18000 (8000 busy) |
 | 2026-11-30 | P3-04 | → ✅ | fencing = (robot_id, epoch), D-07a |
@@ -333,8 +334,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-01, P3-02
 - **Acceptance criteria:** 1,000 robots / 5,000 tasks all complete in simulation; no low-battery assignment (PS-10).
 - **Test cases:** pure scoring unit tests; integration run.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** Scale run (scripts in session): 1000 robots (fleet-sim --speed 8) + fleet-state + fleet-scheduler + fleet-api on 200×100 map, 5000 generated tasks → "t+339s {COMPLETED:5000}"; DB: 5000 completed leases, 0 active; scheduler/fleet-state errors 0; tick avg 0.29 s (578 ticks); avg assign wait 78 s, avg e2e 107 s (queue-bound: 5 tasks per robot). E2E test: 160 tasks / 40 robots → {COMPLETED: 160}, 160 completing leases, 53.4 s. Core test: nearest eligible robot chosen; battery 25% / SUSPECT / stuck / busy / paused excluded (PS-10).
 
 ### P4-03 — Leases, epoch fencing, reassignment
 - **Objective:** Lease create/renew/expire, offline/fault-triggered reassignment with CAS, stale-epoch abort.

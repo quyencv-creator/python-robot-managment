@@ -26,6 +26,7 @@ dependencies = [
 fleet-sim = "fleet.sim.fleet:main"
 fleet-state = "fleet.fleet_state.service:main"
 fleet-api = "fleet.api.app:main"
+fleet-scheduler = "fleet.scheduler.service:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

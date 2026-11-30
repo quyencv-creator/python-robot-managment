@@ -36,6 +36,7 @@ class SimConfig:
     width: int = 200
     height: int = 100
     ramp_s: float = 5.0  # spread initial connects to avoid a connect storm
+    speed_cells_s: float = 2.0
 
 
 def build_robots(cfg: SimConfig, wh: Warehouse) -> list[RobotBrain]:
@@ -43,17 +44,27 @@ def build_robots(cfg: SimConfig, wh: Warehouse) -> list[RobotBrain]:
     for i in cfg.ids:
         rng = random.Random(cfg.seed * 1_000_003 + i)  # per-robot determinism, independent of sharding
         out.append(
-            RobotBrain(robot_id(i), wh, random_free(wh, rng), battery=rng.uniform(40, 100), params=RobotParams())
+            RobotBrain(
+                robot_id(i),
+                wh,
+                random_free(wh, rng),
+                battery=rng.uniform(40, 100),
+                params=RobotParams(speed_cells_s=cfg.speed_cells_s),
+            )
         )
     return out
 
 
-async def run_shard(cfg: SimConfig, stop: asyncio.Event | None = None) -> list[RobotRunner]:
+async def run_shard(
+    cfg: SimConfig, stop: asyncio.Event | None = None, runners_out: list[RobotRunner] | None = None
+) -> list[RobotRunner]:
     wh = generate(cfg.width, cfg.height)
     runners = [
         RobotRunner(b, cfg.host, cfg.port, tick_s=cfg.tick_s, rng=random.Random(cfg.seed + k))
         for k, b in enumerate(build_robots(cfg, wh))
     ]
+    if runners_out is not None:
+        runners_out.extend(runners)
     log = get_logger("sim")
     rng = random.Random(cfg.seed)
 
@@ -112,11 +123,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--host", default=s.mqtt_host)
     p.add_argument("--port", type=int, default=s.mqtt_robot_port)
+    p.add_argument("--speed", type=float, default=2.0, help="cells per second")
     a = p.parse_args(argv)
     ids = parse_range(a.robots)
     n = a.procs
     shards = [ids[k::n] for k in range(n)]
-    cfgs = [SimConfig(ids=sh, seed=a.seed, host=a.host, port=a.port) for sh in shards if len(sh)]
+    cfgs = [SimConfig(ids=sh, seed=a.seed, host=a.host, port=a.port, speed_cells_s=a.speed) for sh in shards if len(sh)]
     ctx = mp.get_context("spawn")
     procs = [ctx.Process(target=_proc_main, args=(c, os.getpid()), name=f"sim-{k}") for k, c in enumerate(cfgs)]
 
