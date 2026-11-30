@@ -48,12 +48,8 @@ def test_telemetry_roundtrip(
 
 
 @given(rid=ident, kind=st.sampled_from(CommandKind), epoch=st.integers(0, 10**6), p=coord, d=coord)
-def test_command_roundtrip(
-    rid: str, kind: CommandKind, epoch: int, p: tuple[int, int], d: tuple[int, int]
-) -> None:
-    m = Command(
-        robot_id=rid, kind=kind, epoch=epoch, task=TaskSpec(task_id="t", pickup=p, dropoff=d), target=d
-    )
+def test_command_roundtrip(rid: str, kind: CommandKind, epoch: int, p: tuple[int, int], d: tuple[int, int]) -> None:
+    m = Command(robot_id=rid, kind=kind, epoch=epoch, task=TaskSpec(task_id="t", pickup=p, dropoff=d), target=d)
     assert Command.model_validate_json(m.encode()) == m
 
 

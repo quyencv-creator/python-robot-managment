@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-03
+**Last updated:** 2026-11-30 · **Current phase:** Phase 2 · **Next task:** P2-04
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 11 |
+| ✅ Done | 12 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 26 |
-| Completion (tasks) | 30% |
+| ⬜ Not started | 25 |
+| Completion (tasks) | 32% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 29 h |
-| Actual effort spent | 4.5 h |
-| Remaining estimate | 127 h |
-| Completion (effort) | 19% |
+| Estimated effort (done tasks) | 35 h |
+| Actual effort spent | 6.5 h |
+| Remaining estimate | 121 h |
+| Completion (effort) | 22% |
 
 ```
-Overall  [████░░░░░░░░░░░░░░░░]  19%  (11/37 tasks, 29/156 h)
+Overall  [████░░░░░░░░░░░░░░░░]  22%  (12/37 tasks, 35/156 h)
 ```
 
 ### By phase
@@ -39,13 +39,13 @@ Overall  [████░░░░░░░░░░░░░░░░]  19%  (1
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
-| 2 | Domain core & simulator | 4 | 2 | 0 | 0 | 0 | 2 | 18 | 1.5 | 44% |
+| 2 | Domain core & simulator | 4 | 3 | 0 | 0 | 0 | 1 | 18 | 3.5 | 78% |
 | 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **11** | **0** | **0** | **0** | **26** | **156** | **4.5** | **19%** |
+| **Total** | | **37** | **12** | **0** | **0** | **0** | **25** | **156** | **6.5** | **22%** |
 
 ### Task tracker
 
@@ -64,7 +64,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P1-04 | Config, structured logging, metrics helpers | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | fleet.config + observability |
 | P2-01 | Domain models + message schemas | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | D-15 liveness ⟂ activity |
 | P2-02 | Warehouse grid + A* path planning | ✅ | 4 | 0.5 | 2026-11-30 | 2026-11-30 | 0.41 ms avg A* |
-| P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ⬜ | 6 | — | — | — | |
+| P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ✅ | 6 | 2 | 2026-11-30 | 2026-11-30 | brain/runner split |
 | P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ⬜ | 4 | — | — | — | |
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ⬜ | 5 | — | — | — | |
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P2-03 | → ✅ | brain/runner split |
 | 2026-11-30 | P2-02 | → ✅ | 0.41 ms avg A* |
 | 2026-11-30 | P2-01 | → ✅ | D-15 liveness ⟂ activity |
 | 2026-11-30 | P1-04 | → ✅ | fleet.config + observability |
@@ -256,8 +257,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P2-02, P1-02
 - **Acceptance criteria:** Robot completes an assigned task end-to-end against a stub backend; ignores stale-epoch commands.
 - **Test cases:** unit with fake clock + fake MQTT; integration with Mosquitto.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest` → 49 passed. Unit (fake clock): assign→pickup→dropoff→COMPLETED ack, idempotent duplicate assign, stale epoch rejected, abort, 1 Hz fixed-rate heartbeat, low battery→charger→IDLE, fault keeps task_id, stuck robot, pause/goto. Integration over Mosquitto via Toxiproxy: ACCEPTED→COMPLETED; power_off → Last-Will offline then online with new session_id.
 
 ### P2-04 — Simulator runner and sharding
 - **Objective:** CLI `fleet-sim --robots 0-999 --seed 42`; multi-process sharding; reconnect with exponential backoff + full jitter.

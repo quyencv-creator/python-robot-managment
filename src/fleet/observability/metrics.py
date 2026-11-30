@@ -16,9 +16,7 @@ ROBOT_EVENTS = Counter("fleet_robot_events_total", "Robot events emitted", ["kin
 ASSIGN_LATENCY = Histogram("sched_assign_latency_seconds", "Task created to assigned")
 REASSIGNMENTS = Counter("sched_reassignments_total", "Task reassignments", ["reason"])
 TASKS = Counter("tasks_total", "Task terminal transitions", ["status"])
-TASK_E2E = Histogram(
-    "task_e2e_seconds", "Task created to completed", buckets=(5, 10, 20, 30, 60, 120, 300, 600)
-)
+TASK_E2E = Histogram("task_e2e_seconds", "Task created to completed", buckets=(5, 10, 20, 30, 60, 120, 300, 600))
 SCHED_TICK = Histogram("sched_tick_seconds", "Scheduler tick duration")
 SCHED_LEADER = Gauge("sched_is_leader", "1 if this scheduler holds leadership")
 
