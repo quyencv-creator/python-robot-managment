@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-02
+**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 14 |
+| ✅ Done | 15 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 23 |
-| Completion (tasks) | 38% |
+| ⬜ Not started | 22 |
+| Completion (tasks) | 41% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 44 h |
-| Actual effort spent | 9 h |
-| Remaining estimate | 112 h |
-| Completion (effort) | 28% |
+| Estimated effort (done tasks) | 49 h |
+| Actual effort spent | 10 h |
+| Remaining estimate | 107 h |
+| Completion (effort) | 31% |
 
 ```
-Overall  [██████░░░░░░░░░░░░░░]  28%  (14/37 tasks, 44/156 h)
+Overall  [██████░░░░░░░░░░░░░░]  31%  (15/37 tasks, 49/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [██████░░░░░░░░░░░░░░]  28%  (1
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
-| 3 | Telemetry ingest & liveness | 5 | 1 | 0 | 0 | 0 | 4 | 19 | 1.5 | 26% |
+| 3 | Telemetry ingest & liveness | 5 | 2 | 0 | 0 | 0 | 3 | 19 | 2.5 | 53% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **14** | **0** | **0** | **0** | **23** | **156** | **9** | **28%** |
+| **Total** | | **37** | **15** | **0** | **0** | **0** | **22** | **156** | **10** | **31%** |
 
 ### Task tracker
 
@@ -67,7 +67,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ✅ | 6 | 2 | 2026-11-30 | 2026-11-30 | brain/runner split |
 | P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | 1k robots ≈ 0.4 core |
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ✅ | 5 | 1.5 | 2026-11-30 | 2026-11-30 | single ingest worker; shared-sub ready |
-| P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
+| P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ✅ | 5 | 1 | 2026-11-30 | 2026-11-30 | 7.26 s detection |
 | P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
 | P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
 | P3-05 | Read-only debug map (WebSocket + canvas) | ⬜ | 3 | — | — | — | D-12 |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-02 | → ✅ | 7.26 s detection |
 | 2026-11-30 | P3-01 | → ✅ | single ingest worker; shared-sub ready |
 | 2026-11-30 | P2-04 | → ✅ | 1k robots ≈ 0.4 core |
 | 2026-11-30 | P2-03 | → ✅ | brain/runner split |
@@ -285,8 +286,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P3-01
 - **Acceptance criteria:** Killed robot detected OFFLINE in ≤ 10.5 s; Last-Will path ≤ 2 s; no false OFFLINE under heavy latency+jitter (1.5 s ± 1 s) for 15 s (PS-01). *Amended 2026-11-30: MQTT runs on TCP, so packet loss surfaces as latency/jitter; Toxiproxy injects that directly.*
 - **Test cases:** fake-clock unit tests; integration with Toxiproxy loss.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** Unit: SUSPECT at exactly 3 s, OFFLINE at 10 s, reported once, Last-Will only for current session. Integration over Toxiproxy (20 robots): latency 1500±1000 ms for 15 s → 0 OFFLINE; timeout toxic both directions → "all 20 OFFLINE after 7.26s via [last_will]" (≤ 10.5 s); heal → all ONLINE again. Last-Will path: test_last_will_offline_fast < 2 s.
 
 ### P3-03 — Stuck watchdog and fault events
 - **Objective:** BUSY with no progress for 30 s → FAULTED; telemetry `fault` → event.
