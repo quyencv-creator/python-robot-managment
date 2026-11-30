@@ -198,6 +198,17 @@ Ingest uses shared subscription `$share/ingest/fleet/+/telemetry` so N ingest wo
 - Lease reaper: expired leases → task back to `PENDING` with `attempt+1`; robot sent `abort` (best effort).
 - Leader election via `pg_try_advisory_lock` so two schedulers never both assign.
 
+**Strategy comparison (P4-04, `scripts/compare_strategies.py`, 200×100 map, 5 seeds, travel to pickup):**
+
+| idle robots | tasks | greedy dist/task | matching dist/task | saving | greedy ms | matching ms |
+|---|---|---|---|---|---|---|
+| 50 | 50 | 36.8 | 26.0 | 29% | 0.2 | 0.1 |
+| 200 | 100 | 11.8 | 9.7 | 18% | 0.4 | 0.3 |
+| 500 | 500 | 15.2 | 9.0 | 40% | 5.1 | 16.8 |
+| 1000 | 500 | 7.1 | 5.1 | 28% | 8.7 | 16.1 |
+
+Default is matching (D-16); `FLEET_SCHEDULER_STRATEGY=greedy` switches back.
+
 ### 7.5 Chaos simulation
 Scenario YAML: `at: 30s, action: partition, target: robots[0:100], duration: 20s`. Actions:
 `latency`, `packet_loss`, `partition` (Toxiproxy), `crash` (robot task killed, no Last-Will), `disconnect`
@@ -347,6 +358,8 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-12 | Operator UI in two steps: early read-only debug map (Phase 3), full operator console (Phase 6); UI sends intents, never sets position | Dashboard only in Phase 6; UI writes robot state directly | Visual feedback speeds learning/debugging; intents keep robot-reported truth and epoch fencing intact | ACCEPTED |
 | D-13 | Telemetry history = 30 s snapshots in Postgres + Prometheus | TimescaleDB raw history | Cost control; enough for dashboard and replay | ACCEPTED |
 | D-15 | Robot activity FSM and liveness are orthogonal | SUSPECT/OFFLINE as activity states with "previous state" memory | No state explosion; activity is robot-reported truth, liveness is backend judgement (§6) | ACCEPTED |
+| D-16 | Default strategy = min-cost matching (Hungarian, scipy) over the queue head; greedy kept as option | Greedy only | P4-04 benchmark on 200×100 map: matching cuts travel-to-pickup 18–40 % for ≤ 17 ms per 500×1000 batch | ACCEPTED |
+| D-17 | Scheduler reconciles every tick from DB leases + Fleet State `/snapshot` (HTTP poll at 2 Hz): renew, fence, reap, then assign; MQTT events only make reactions faster | Purely event-driven scheduler | A lost event (e.g. during leader failover) can never strand a task: lease expiry is the backstop, stale robots are fenced on sight | ACCEPTED |
 | D-11 | Libraries (pinned in uv.lock, verified P1-01): aiomqtt 2.5.1, SQLAlchemy 2.1.9 + asyncpg 0.32.0, Alembic 1.20.1, pydantic 2.14.4, pydantic-settings 2.16.3, FastAPI 0.165.0, uvicorn 0.55.0, prometheus-client 0.26.0, structlog 26.1.0; dev: ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, pytest-asyncio 1.5.0, hypothesis 6.170.26, import-linter 2.17 | — | Latest resolved by uv on 2026-11-30 | ACCEPTED |
 | D-14 | `src/` layout (`src/fleet`) | flat `fleet/` | uv default; tests run against installed package, avoids accidental imports | ACCEPTED |
 

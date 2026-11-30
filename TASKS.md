@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-04
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-05
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 21 |
+| ✅ Done | 22 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 16 |
-| Completion (tasks) | 57% |
+| ⬜ Not started | 15 |
+| Completion (tasks) | 59% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 73 h |
-| Actual effort spent | 19 h |
-| Remaining estimate | 83 h |
-| Completion (effort) | 47% |
+| Estimated effort (done tasks) | 77 h |
+| Actual effort spent | 20 h |
+| Remaining estimate | 79 h |
+| Completion (effort) | 49% |
 
 ```
-Overall  [█████████░░░░░░░░░░░]  47%  (21/37 tasks, 73/156 h)
+Overall  [██████████░░░░░░░░░░]  49%  (22/37 tasks, 77/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [█████████░░░░░░░░░░░]  47%  (2
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 3 | 0 | 0 | 0 | 3 | 26 | 5 | 58% |
+| 4 | Scheduler & reassignment | 6 | 4 | 0 | 0 | 0 | 2 | 26 | 6 | 73% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **21** | **0** | **0** | **0** | **16** | **156** | **19** | **47%** |
+| **Total** | | **37** | **22** | **0** | **0** | **0** | **15** | **156** | **20** | **49%** |
 
 ### Task tracker
 
@@ -74,7 +74,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-01 | Task API (create/list/cancel) | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | cancel → abort via scheduler |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ✅ | 6 | 3 | 2026-11-30 | 2026-11-30 | 1k robots × 5k tasks in 339 s |
 | P4-03 | Leases, epoch fencing, reassignment | ✅ | 6 | 1 | 2026-11-30 | 2026-11-30 | fencing verified over MQTT |
-| P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
+| P4-04 | Scheduler v2: batch min-cost matching + comparison | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | matching default (D-16) |
 | P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
 | P4-06 | Operator command API (intents, fenced, audited) | ⬜ | 4 | — | — | — | D-12 |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-04 | → ✅ | matching default (D-16) |
 | 2026-11-30 | P4-03 | → ✅ | fencing verified over MQTT |
 | 2026-11-30 | P4-02 | → ✅ | 1k robots × 5k tasks in 339 s |
 | 2026-11-30 | P4-01 | → ✅ | cancel → abort via scheduler |
@@ -351,8 +352,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-02
 - **Acceptance criteria:** Comparison table recorded; strategy switchable by config.
 - **Test cases:** unit on small known instances.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `scripts/compare_strategies.py` → matching saves 18–40% travel-to-pickup vs greedy (e.g. 500 robots × 500 tasks: 15.2 → 9.0 cells/task) at ≤ 16.8 ms per batch; table in ARCHITECTURE §7.4. Unit: matching beats greedy on the classic trap, rectangular, one robot per task, queue head only. Core test `test_matching_strategy_end_to_end` passes; strategy chosen by FLEET_SCHEDULER_STRATEGY (default matching, D-16).
 
 ### P4-05 — Leader election and failover
 - **Objective:** Advisory-lock leadership; standby takes over and reloads leases.
