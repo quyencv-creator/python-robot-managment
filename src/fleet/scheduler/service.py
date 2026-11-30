@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from fleet.config import Settings, get_settings
 from fleet.messaging import topics
+from fleet.messaging.auth import service_credentials
 from fleet.messaging.schemas import Ack, Command, FleetEvent
 from fleet.observability import metrics as m
 from fleet.observability.logging import configure_logging, get_logger
@@ -34,6 +35,7 @@ class SchedulerService:
         self.name = name or f"sched-{os.getpid()}"
         self.repo = Repo(engine)
         self.is_leader = asyncio.Event()
+        self._creds = service_credentials(s.mqtt_username, s.mqtt_password, s.service_secret)
         self.ticks = 0
         self._client: aiomqtt.Client | None = None
         self.core = SchedulerCore(s, self.repo, self._send)
@@ -77,7 +79,13 @@ class SchedulerService:
             await asyncio.sleep(1)
 
     async def _lead(self, lock_conn: AsyncConnection) -> None:
-        async with aiomqtt.Client(self.s.mqtt_host, self.s.mqtt_port, identifier=self.name) as client:
+        async with aiomqtt.Client(
+            self.s.mqtt_host,
+            self.s.mqtt_port,
+            identifier=self.name,
+            username=self._creds[0],
+            password=self._creds[1],
+        ) as client:
             self._client = client
             await client.subscribe(topics.ACK_ALL, qos=1)
             await client.subscribe(topics.EVENTS, qos=1)

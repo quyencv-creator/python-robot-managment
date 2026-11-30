@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from fleet.api.auth import actor_of
 from fleet.domain.geometry import Cell
 from fleet.domain.grid import Warehouse
 from fleet.storage.repo import NewTask, Repo
@@ -95,11 +96,12 @@ async def get_task(task_id: str, req: Request) -> dict[str, Any]:
 @router.post("/{task_id}/cancel")
 async def cancel(task_id: str, req: Request) -> dict[str, Any]:
     repo = _repo(req)
-    ok, lease = await repo.cancel(task_id, actor="api")
+    actor = actor_of(req.state, "api")
+    ok, lease = await repo.cancel(task_id, actor=actor)
     if not ok:
         raise HTTPException(409, "task not found or already finished")
     if lease is not None:  # the scheduler sends the abort, fenced by the lease's (robot, epoch)
         await repo.add_operator_command(
-            lease.robot_id, "abort", {"task_id": task_id, "epoch": lease.epoch}, actor="api"
+            lease.robot_id, "abort", {"task_id": task_id, "epoch": lease.epoch}, actor=actor
         )
     return {"cancelled": task_id, "aborting_robot": lease.robot_id if lease else None}

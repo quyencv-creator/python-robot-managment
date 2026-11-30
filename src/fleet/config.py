@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     mqtt_port: int = 11883  # direct broker (backend services)
     mqtt_robot_port: int = 21883  # through Toxiproxy (simulator)
     toxiproxy_api: str = "http://127.0.0.1:18474"
+    # Security (D-20). Empty username = dev listener without auth.
+    mqtt_username: str = ""
+    mqtt_password: str = ""
+    robot_secret: str = "dev-robot-secret-change-me"
+    service_secret: str = "dev-service-secret-change-me"
+    api_tokens: str = ""  # "alice:tok1,bob:tok2" → API requires Bearer token; empty = open (dev)
 
     # Storage
     pg_dsn: str = "postgresql+asyncpg://fleet:fleet@127.0.0.1:15432/fleet"

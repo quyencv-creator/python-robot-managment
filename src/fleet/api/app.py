@@ -10,6 +10,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from fleet.api.auth import TokenAuth, parse_tokens
 from fleet.api.hub import SnapshotHub
 from fleet.api.kpis import router as kpis_router
 from fleet.api.ratelimit import WriteRateLimit
@@ -45,6 +46,7 @@ def create_app(
     app = FastAPI(title="fleet-api", lifespan=lifespan)
     app.state.hub, app.state.settings, app.state.repo, app.state.warehouse = hub, s, repo, wh
     app.add_middleware(WriteRateLimit, rate=s.api_write_rps, burst=s.api_write_burst)
+    app.add_middleware(TokenAuth, tokens=parse_tokens(s.api_tokens))  # outermost: auth before rate limiting
     app.include_router(tasks_router)
     app.include_router(robots_router)
     app.include_router(kpis_router)

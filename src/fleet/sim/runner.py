@@ -30,8 +30,10 @@ class RobotRunner:
         tick_s: float = 0.25,
         keepalive: int = 5,
         rng: random.Random | None = None,
+        password: str | None = None,
     ) -> None:
         self.brain, self.host, self.port, self.tick_s, self.keepalive = brain, host, port, tick_s, keepalive
+        self.password = password  # secure listener: username = robot id (ACL pattern %u)
         self.rng = rng or random.Random()
         self.outbox: deque[Outgoing] = deque(maxlen=200)  # acks survive short disconnects; bounded
         self.connected = asyncio.Event()
@@ -80,7 +82,9 @@ class RobotRunner:
             identifier=f"{b.robot_id}-{b.session_id}",
             keepalive=self.keepalive,
             will=will,
-            timeout=3,  # fail a hung CONNECT fast so backoff (not a 10 s default timeout) paces reconnects (PS-08)
+            timeout=3,  # fail a hung CONNECT fast so backoff (not a 10 s default) paces reconnects (PS-08)
+            username=b.robot_id if self.password else None,
+            password=self.password,
         ) as client:
             await client.publish(
                 topics.status(b.robot_id),

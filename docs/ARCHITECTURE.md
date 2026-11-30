@@ -333,9 +333,20 @@ Grafana is for trends and alerting.
 
 ## 11. Security model
 
-Local/dev: single-tenant, no auth. Production-shape (Phase 6): MQTT username per robot + ACL so robot `r42` can only
-publish `fleet/r42/#` and subscribe `fleet/r42/cmd`; TLS on broker; API with token auth; operator actions audited
-in `events`. Robots are never trusted for identity beyond their credentials.
+Implemented in P6-03 (D-20):
+
+| Surface | Control | Where |
+|---|---|---|
+| Robot ↔ broker | Secure listener `1886` (host `11886`): no anonymous access; username = robot id; password = HMAC-SHA256(`FLEET_ROBOT_SECRET`, robot id) — broker stores only PBKDF2 hashes; one stolen password = one robot | `deploy/mosquitto/{mosquitto.conf,acl}`, `scripts/gen_mqtt_auth.py`, `fleet.messaging.auth` |
+| Robot authorisation | ACL patterns: a robot may only write `fleet/<own id>/{telemetry,ack,status}` and read `fleet/<own id>/cmd` — it cannot spoof another robot, send commands or fake fleet events | `deploy/mosquitto/acl` |
+| Services | Accounts `svc-fleet-state` (read telemetry/status, write events), `svc-scheduler` (read acks/events, write cmds), `svc-ops` (tools/tests); passwords derived from `FLEET_SERVICE_SECRET` | `FLEET_MQTT_USERNAME` (+ optional `FLEET_MQTT_PASSWORD`) |
+| API + live WebSocket | Bearer tokens `FLEET_API_TOKENS="alice:tok,…"`; WebSocket uses `?token=`; constant-time compare; the token's owner is the audited actor (client-claimed `actor` ignored) | `fleet.api.auth` |
+| Audit | Operator commands and task cancels go to `events` with `actor`; command rows keep `created_by` | `operator_commands`, `events` |
+| Abuse | Write rate limit (429) on the API (P5-02) | `fleet.api.ratelimit` |
+
+Residual risks: the anonymous dev listener `1883` stays for the local harness (never expose it); secrets default to
+DEV values and must be set in production; no TLS on the local broker (production: TLS on 8883 and per-robot client
+certificates are the next step); enrolling a robot needs `gen_mqtt_auth.py --append` (no self-registration).
 
 ## 12. Local vs production
 
@@ -371,6 +382,7 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-18 | DEGRADED mode lives in Fleet State (silent share > 50 % of robots heard in the last 5 min, min 10; exit < 20 %); scheduler learns it from the event **and** the snapshot flag, freezes assignment/reaping, extends all leases, ignores OFFLINE | Per-robot timeouts only | P5-04: broker restart lost the DEGRADED event (scheduler was reconnecting) but the snapshot flag still prevented every reassignment | ACCEPTED |
 | D-18a | After DEGRADED clears and whenever a scheduler (re)gains leadership, hold lease reclaiming for `reap_grace_s` (30 s ≥ reconnect backoff cap) while extending leases | Reap immediately | CI caught it: leases expired while the scheduler itself was cut off; stragglers (≤ 20 % still reconnecting) lost their tasks as `lease_expired`. Cost: truly dead robots' tasks wait ≤ 30 s longer | ACCEPTED |
 | D-19 | Robot MQTT connect timeout 3 s | aiomqtt default 10 s | A hung CONNECT (broker down behind proxy) took 10 s per try, so backoff never grew and robots came back as a herd (p10–p90 1.6 s → 5.2 s after fix) | ACCEPTED |
+| D-20 | MQTT security: separate secure listener with per-robot derived passwords + `%u` ACL; service accounts; API bearer tokens bound to an actor | mTLS certificates now; dynamic-security plugin; one shared robot password | Enforces 'robot can only speak for itself' at the broker with stock Mosquitto; one leaked password exposes one robot; mTLS is the documented next step | ACCEPTED |
 | D-11 | Libraries (pinned in uv.lock, verified P1-01): aiomqtt 2.5.1, SQLAlchemy 2.1.9 + asyncpg 0.32.0, Alembic 1.20.1, pydantic 2.14.4, pydantic-settings 2.16.3, FastAPI 0.165.0, uvicorn 0.55.0, prometheus-client 0.26.0, structlog 26.1.0; dev: ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, pytest-asyncio 1.5.0, hypothesis 6.170.26, import-linter 2.17 | — | Latest resolved by uv on 2026-11-30 | ACCEPTED |
 | D-14 | `src/` layout (`src/fleet`) | flat `fleet/` | uv default; tests run against installed package, avoids accidental imports | ACCEPTED |
 

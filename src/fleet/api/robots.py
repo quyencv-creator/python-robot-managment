@@ -10,6 +10,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from fleet.api.auth import actor_of
 from fleet.domain.geometry import Cell
 from fleet.domain.grid import astar
 from fleet.storage.repo import Repo
@@ -88,7 +89,8 @@ async def send_command(robot_id: str, body: CommandIn, req: Request) -> dict[str
     args: dict[str, Any] = {"target": list(body.target)} if body.target else {}
     repo = _repo(req)
     await repo.ensure_robots([robot_id])  # seen by Fleet State but maybe not yet registered by the scheduler
-    cid = await repo.add_operator_command(robot_id, body.kind.value, args, body.actor)
+    actor = actor_of(req.state, body.actor)  # authenticated identity wins over what the client claims
+    cid = await repo.add_operator_command(robot_id, body.kind.value, args, actor)
     return {"command_id": cid, "status": "PENDING"}
 
 

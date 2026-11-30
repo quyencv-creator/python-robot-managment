@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from fleet.config import get_settings
 from fleet.domain.grid import Warehouse, generate, random_free
+from fleet.messaging.auth import robot_password
 from fleet.observability.logging import configure_logging, get_logger
 from fleet.sim.brain import RobotBrain, RobotParams
 from fleet.sim.chaos import ChaosRunner, Scenario, plan
@@ -45,6 +46,7 @@ class SimConfig:
     api_url: str | None = None
     network_owner: bool = True  # exactly one shard applies network-level chaos
     idle_heartbeat_s: float = 1.0
+    robot_secret: str | None = None  # set → robots authenticate on the secure listener (D-20)
 
 
 def build_robots(cfg: SimConfig, wh: Warehouse) -> list[RobotBrain]:
@@ -75,7 +77,14 @@ async def run_shard(
         return ports[(int(rid[1:]) - first) % len(ports)]
 
     runners = [
-        RobotRunner(b, cfg.host, port_of(b.robot_id), tick_s=cfg.tick_s, rng=random.Random(cfg.seed + k))
+        RobotRunner(
+            b,
+            cfg.host,
+            port_of(b.robot_id),
+            tick_s=cfg.tick_s,
+            rng=random.Random(cfg.seed + k),
+            password=robot_password(cfg.robot_secret, b.robot_id) if cfg.robot_secret else None,
+        )
         for k, b in enumerate(build_robots(cfg, wh))
     ]
     if runners_out is not None:
@@ -151,6 +160,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--ports", default=None, help="comma-separated Toxiproxy ports = network zones (default: --port)")
     p.add_argument("--idle-heartbeat", type=float, default=1.0, help="heartbeat interval for idle robots (s)")
     p.add_argument("--scenario", default=None, help="chaos scenario YAML")
+    p.add_argument("--secure", action="store_true", help="authenticate on the secure listener (FLEET_ROBOT_SECRET)")
     p.add_argument("--api", default=f"http://127.0.0.1:{s.api_port}")
     a = p.parse_args(argv)
     ids = parse_range(a.robots)
@@ -172,6 +182,7 @@ def main(argv: list[str] | None = None) -> None:
             api_url=a.api,
             network_owner=(k == 0),
             idle_heartbeat_s=a.idle_heartbeat,
+            robot_secret=s.robot_secret if a.secure else None,
         )
         for k, sh in enumerate(shards)
         if len(sh)

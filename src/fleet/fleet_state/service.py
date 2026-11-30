@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException
 from fleet.config import Settings, get_settings
 from fleet.fleet_state.registry import Registry, Thresholds
 from fleet.messaging import topics
+from fleet.messaging.auth import service_credentials
 from fleet.messaging.schemas import EventKind, FleetEvent, Status, Telemetry
 from fleet.observability import metrics as m
 from fleet.observability.logging import configure_logging, get_logger
@@ -31,6 +32,7 @@ class FleetStateService:
         self.events_out: asyncio.Queue[FleetEvent] = asyncio.Queue(maxsize=10_000)
         self.ready = asyncio.Event()
         self.ingest_depth = 0
+        self._creds = service_credentials(s.mqtt_username, s.mqtt_password, s.service_secret)
 
     def _emit(self, events: list[FleetEvent]) -> None:
         for e in events:
@@ -82,6 +84,8 @@ class FleetStateService:
                     self.s.mqtt_host,
                     self.s.mqtt_port,
                     identifier="fleet-state",
+                    username=self._creds[0],
+                    password=self._creds[1],
                     # MQTT 3.1.1 on purpose: paho's v5 property decoding cost ~5x per message (P5-03 profile, D-21)
                     max_queued_incoming_messages=self.s.ingest_queue_max,  # hard bound on memory
                 ) as c:

@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 6 (P5-03/P5-05 await user runs) · **Next task:** P6-03
+**Last updated:** 2026-12-01 · **Current phase:** Phase 6 · **Next task:** P6-04
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 27 |
+| ✅ Done | 28 |
 | 🟨 Implemented, verifying | 4 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 6 |
-| Completion (tasks) | 73% |
+| ⬜ Not started | 5 |
+| Completion (tasks) | 76% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 97 h |
-| Actual effort spent | 30.5 h |
-| Remaining estimate | 59 h |
-| Completion (effort) | 62% |
+| Estimated effort (done tasks) | 100 h |
+| Actual effort spent | 33.5 h |
+| Remaining estimate | 56 h |
+| Completion (effort) | 64% |
 
 ```
-Overall  [████████████░░░░░░░░]  62%  (27/37 tasks, 97/156 h)
+Overall  [█████████████░░░░░░░]  64%  (28/37 tasks, 100/156 h)
 ```
 
 ### By phase
@@ -43,9 +43,9 @@ Overall  [████████████░░░░░░░░]  62%  (2
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
 | 5 | Chaos, overload & scale | 5 | 3 | 2 | 0 | 0 | 0 | 24 | 7.5 | 54% |
-| 6 | Dashboard, observability, security | 5 | 0 | 2 | 0 | 0 | 3 | 22 | 0 | 0% |
+| 6 | Dashboard, observability, security | 5 | 1 | 2 | 0 | 0 | 2 | 22 | 3 | 14% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **27** | **4** | **0** | **0** | **6** | **156** | **30.5** | **62%** |
+| **Total** | | **37** | **28** | **4** | **0** | **0** | **5** | **156** | **33.5** | **64%** |
 
 ### Task tracker
 
@@ -84,7 +84,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P5-05 | Chaos E2E test suite | 🟨 | 5 | — | 2026-11-30 | — | written, not run |
 | P6-01 | Operator console: map, robot detail, commands, KPIs | 🟨 | 8 | — | 2026-11-30 | — | needs browser check |
 | P6-02 | Grafana dashboards + alert rules | 🟨 | 3 | — | 2026-11-30 | — | rules unit-tested; live firing pending |
-| P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
+| P6-03 | MQTT auth/ACL, API token, audit | ✅ | 3 | 3 | 2026-12-01 | 2026-12-01 | secure listener 11886 |
 | P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
 | P6-05 | Console task management + chaos panel + replay | ⬜ | 5 | — | — | — | D-12 |
 | P7-01 | Multi-agent path finding (reservation table) | ⬜ | 8 | — | — | — | stretch |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-12-01 | P6-03 | → ✅ | secure listener 11886 |
+| 2026-12-01 | P6-03 | ⬜ → 🟦 | started |
 | 2026-11-30 | P6-02 | ⬜ → 🟨 | provisioning verified, live alert pending |
 | 2026-11-30 | P6-02 | ⬜ → 🟦 | started |
 | 2026-11-30 | P6-01 | ⬜ → 🟨 | console built, browser check pending |
@@ -451,8 +453,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P6-01
 - **Acceptance criteria:** Robot r1 cannot publish to `fleet/r2/#`.
 - **Test cases:** integration ACL test.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/integration/test_security.py` → 9 passed (run twice): robot A on the secure listener — own telemetry delivered; publishes to fleet/B/telemetry, fleet/B/cmd, fleet/_events dropped by ACL; A subscribed to fleet/B/cmd receives nothing, own cmd delivered; unknown user, anonymous, wrong password, and A's password used for B all refused; fleet-state with svc account ingests a secure robot via shared subscription and its events pass the ACL; API: no/bad token → 401, WS without token closed (4401), with ?token ok, page public; audited actor = token owner ("alice") even when body claims "mallory". Provisioning: gen_mqtt_auth.py 3 service accounts + 2000 robots hashed and reloaded via SIGHUP (18 s), --append for single robots. Regression: unit + infra/runner/task/console/operator tests pass. ARCHITECTURE §11 rewritten, D-20.
 
 ### P6-04 — README and demo
 - **Objective:** Setup guide, architecture summary, one-command demo with chaos.

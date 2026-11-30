@@ -1,0 +1,21 @@
+# Robots: username == robot id. A robot can only speak for itself and only hear its own commands (ARCHITECTURE §11).
+pattern write fleet/%u/telemetry
+pattern write fleet/%u/ack
+pattern write fleet/%u/status
+pattern read fleet/%u/cmd
+
+# Fleet State: reads every robot's telemetry and status, publishes fleet events.
+user svc-fleet-state
+topic read fleet/+/telemetry
+topic read fleet/+/status
+topic write fleet/_events
+
+# Scheduler: reads acks and events, sends commands.
+user svc-scheduler
+topic read fleet/+/ack
+topic read fleet/_events
+topic write fleet/+/cmd
+
+# Ops/tools (tests, telemetry_rate.py): full access. Keep its password out of robots' reach.
+user svc-ops
+topic readwrite #

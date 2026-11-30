@@ -20,6 +20,19 @@ let selected = null, detail = null, picking = null; // picking: "goto" while cho
 const hidden = new Set(JSON.parse(localStorage.getItem("fleet.hidden") || "[]"));
 let dirty = true, frames = 0, lastFps = performance.now();
 
+// ---------- auth: Bearer token kept in localStorage; asked for on the first 401 (P6-03) ----------
+let token = localStorage.getItem("fleet.token") || "";
+async function api(url, opts = {}) {
+  const go = () => fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  let r = await go();
+  if (r.status === 401) {
+    token = prompt("API token (FLEET_API_TOKENS):") || "";
+    localStorage.setItem("fleet.token", token);
+    r = await go();
+  }
+  return r;
+}
+
 const key = (r) => (r[F.live] === "ONLINE" ? r[F.state] : r[F.live]);
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const esc = (s) => String(s ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -174,7 +187,7 @@ async function select(id) {
 }
 async function refreshDetail() {
   if (!selected) return;
-  const r = await fetch(`/api/robots/${encodeURIComponent(selected)}`);
+  const r = await api(`/api/robots/${encodeURIComponent(selected)}`);
   if (!r.ok) { panel.innerHTML = `<p class="msg err">Robot ${esc(selected)} not found.</p>`; return; }
   detail = await r.json(); dirty = true; renderDetail();
 }
@@ -216,14 +229,14 @@ function renderDetail() {
   const c = panel.querySelector("[data-cancel]");
   if (c) c.onclick = async () => {
     if (!confirm(`Cancel task ${c.dataset.cancel}?`)) return;
-    const r = await fetch(`/api/tasks/${encodeURIComponent(c.dataset.cancel)}/cancel`, { method: "POST" });
+    const r = await api(`/api/tasks/${encodeURIComponent(c.dataset.cancel)}/cancel`, { method: "POST" });
     flash(r.ok ? "Task cancelled; robot will be told to abort." : (await r.json()).detail, r.ok);
     refreshDetail();
   };
 }
 async function sendCommand(kind, target) {
   const body = { kind, ...(target ? { target } : {}) };
-  const r = await fetch(`/api/robots/${encodeURIComponent(selected)}/commands`, {
+  const r = await api(`/api/robots/${encodeURIComponent(selected)}/commands`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   });
   const j = await r.json();
@@ -231,7 +244,7 @@ async function sendCommand(kind, target) {
   flash(`${kind} queued (#${j.command_id})…`, true);
   for (let i = 0; i < 20; i++) {                                     // follow the command until the robot answers
     await new Promise((res) => setTimeout(res, 500));
-    const c = await (await fetch(`/api/commands/${j.command_id}`)).json();
+    const c = await (await api(`/api/commands/${j.command_id}`)).json();
     if (!["PENDING", "SENT"].includes(c.status)) {
       flash(`${kind}: ${c.status}${c.reason ? ` (${c.reason})` : ""}`, ["ACKED", "APPLIED"].includes(c.status));
       break;
@@ -244,7 +257,7 @@ function flash(text, ok) { const m = panel.querySelector(".msg"); if (m) { m.tex
 // ---------- KPIs ----------
 async function refreshKpis() {
   try {
-    const k = await (await fetch("/api/kpis?window_s=300")).json();
+    const k = await (await api("/api/kpis?window_s=300")).json();
     const item = (v, l) => `<div class="kpi"><b>${v ?? "—"}</b><span>${l}</span></div>`;
     document.getElementById("kpis").innerHTML =
       item(k.robots, "robots") + item(`${Math.round(k.utilization * 100)}%`, "utilization") +
@@ -257,14 +270,14 @@ async function refreshKpis() {
 // ---------- live data ----------
 function connect() {
   const pill = document.getElementById("conn");
-  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/snapshot`);
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/snapshot${token ? `?token=${encodeURIComponent(token)}` : ""}`);
   ws.onopen = () => { pill.textContent = "live"; pill.className = "pill ok"; };
   ws.onmessage = (e) => { snap = JSON.parse(e.data); updateCounts(); dirty = true; };
   ws.onclose = () => { pill.textContent = "reconnecting…"; pill.className = "pill bad"; setTimeout(connect, 1000); };
 }
 
 (async () => {
-  map = await (await fetch("/api/map")).json();
+  map = await (await api("/api/map")).json();
   buildBackground(); buildFilters(); resize(); fit(); connect(); refreshKpis();
   setInterval(refreshKpis, 3000);
   setInterval(() => { if (selected && !picking) refreshDetail(); }, 2000);
