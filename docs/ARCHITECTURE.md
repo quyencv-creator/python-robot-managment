@@ -116,6 +116,10 @@ Rules (enforced by `import-linter` contract in CI, P1-03):
 
 ### 5.1 Robot (as seen by the backend)
 
+> **Amended by D-15 (P2-01):** implementation keeps *activity* (`IDLE/ASSIGNED/BUSY/CHARGING/FAULTED/MAINTENANCE`,
+> reported by the robot, `fleet.domain.robot.RobotState`) orthogonal to *liveness* (`ONLINE/SUSPECT/OFFLINE`, judged by
+> the backend, `classify_liveness`). The diagram below shows the combined view.
+
 ```mermaid
 stateDiagram-v2
     [*] --> IDLE: first heartbeat
@@ -341,6 +345,7 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | ACCEPTED |
 | D-12 | Operator UI in two steps: early read-only debug map (Phase 3), full operator console (Phase 6); UI sends intents, never sets position | Dashboard only in Phase 6; UI writes robot state directly | Visual feedback speeds learning/debugging; intents keep robot-reported truth and epoch fencing intact | ACCEPTED |
 | D-13 | Telemetry history = 30 s snapshots in Postgres + Prometheus | TimescaleDB raw history | Cost control; enough for dashboard and replay | ACCEPTED |
+| D-15 | Robot activity FSM and liveness are orthogonal | SUSPECT/OFFLINE as activity states with "previous state" memory | No state explosion; activity is robot-reported truth, liveness is backend judgement (§6) | ACCEPTED |
 | D-11 | Libraries (pinned in uv.lock, verified P1-01): aiomqtt 2.5.1, SQLAlchemy 2.1.9 + asyncpg 0.32.0, Alembic 1.20.1, pydantic 2.14.4, pydantic-settings 2.16.3, FastAPI 0.165.0, uvicorn 0.55.0, prometheus-client 0.26.0, structlog 26.1.0; dev: ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, pytest-asyncio 1.5.0, hypothesis 6.170.26, import-linter 2.17 | — | Latest resolved by uv on 2026-11-30 | ACCEPTED |
 | D-14 | `src/` layout (`src/fleet`) | flat `fleet/` | uv default; tests run against installed package, avoids accidental imports | ACCEPTED |
 
