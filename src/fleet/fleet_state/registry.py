@@ -30,6 +30,7 @@ class RobotRecord:
     progress_at: float = 0.0  # last time a BUSY robot moved (or was not BUSY)
     stuck: bool = False
     hb: float = 1.0  # robot-announced heartbeat interval
+    goal: tuple[int, int] | None = None
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -101,7 +102,7 @@ class Registry:
             r.session_id, r.seq, r.ts, r.x, r.y = t.session_id, t.seq, t.ts, t.x, t.y
             r.battery, r.state, r.task_id, r.epoch, r.fault = t.battery, t.state, t.task_id, t.epoch, t.fault
             r.last_seen = now
-        r.hb = t.hb
+        r.hb, r.goal = t.hb, t.goal
         heapq.heappush(self._heap, (now + self.suspect_after(r), r.robot_id, now))
         return ev
 

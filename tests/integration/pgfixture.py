@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from fleet.storage.db import make_engine
 from fleet.storage.repo import Repo
@@ -19,7 +20,10 @@ async def private_repo(robot_ids: list[str] | None = None) -> AsyncIterator[Repo
     admin = make_engine(DSN)
     async with admin.begin() as c:
         await c.execute(sa.text(f"create schema {schema}"))
-    eng = make_engine(DSN).execution_options(schema_translate_map={None: schema})
+    # schema_translate_map covers SQLAlchemy Core; search_path covers raw SQL (e.g. the KPI query)
+    eng = create_async_engine(DSN, connect_args={"server_settings": {"search_path": schema}}).execution_options(
+        schema_translate_map={None: schema}
+    )
     async with eng.begin() as c:
         await c.run_sync(metadata.create_all)
     repo = Repo(eng)

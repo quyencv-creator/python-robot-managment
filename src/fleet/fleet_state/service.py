@@ -189,6 +189,8 @@ class FleetStateService:
                         r.task_id,
                         r.epoch,
                         r.stuck,
+                        r.goal,
+                        round(time.monotonic() - r.last_seen, 1),
                     ]
                     for r in rs
                 ],

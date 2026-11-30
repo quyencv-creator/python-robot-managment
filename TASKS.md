@@ -12,16 +12,16 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 5 (paused by user) · **Next task:** re-run P5-03 bench, run P5-05 suite
+**Last updated:** 2026-11-30 · **Current phase:** Phase 6 (P5-03/P5-05 await user runs) · **Next task:** P6-02
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
 | ✅ Done | 27 |
-| 🟨 Implemented, verifying | 2 |
+| 🟨 Implemented, verifying | 3 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 8 |
+| ⬜ Not started | 7 |
 | Completion (tasks) | 73% |
 | Estimated effort (total) | 156 h |
 | Estimated effort (done tasks) | 97 h |
@@ -43,9 +43,9 @@ Overall  [████████████░░░░░░░░]  62%  (2
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
 | 5 | Chaos, overload & scale | 5 | 3 | 2 | 0 | 0 | 0 | 24 | 7.5 | 54% |
-| 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
+| 6 | Dashboard, observability, security | 5 | 0 | 1 | 0 | 0 | 4 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **27** | **2** | **0** | **0** | **8** | **156** | **30.5** | **62%** |
+| **Total** | | **37** | **27** | **3** | **0** | **0** | **7** | **156** | **30.5** | **62%** |
 
 ### Task tracker
 
@@ -82,7 +82,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | 🟨 | 6 | — | 2026-11-30 | — | fixes not yet re-measured |
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ✅ | 4 | 3 | 2026-11-30 | 2026-11-30 | 0 reassignments on broker restart |
 | P5-05 | Chaos E2E test suite | 🟨 | 5 | — | 2026-11-30 | — | written, not run |
-| P6-01 | Operator console: map, robot detail, commands, KPIs | ⬜ | 8 | — | — | — | D-12 |
+| P6-01 | Operator console: map, robot detail, commands, KPIs | 🟨 | 8 | — | 2026-11-30 | — | needs browser check |
 | P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
 | P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
 | P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P6-01 | ⬜ → 🟨 | console built, browser check pending |
+| 2026-11-30 | P6-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-05 | ⬜ → 🟨 | suite written, not executed |
 | 2026-11-30 | P5-03 | 🟦 → 🟨 | load tests stopped by user before re-run |
 | 2026-11-30 | P5-03 | ⬜ → 🟦 | started |
@@ -431,8 +433,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P3-05, P4-06
 - **Acceptance criteria:** 1,000 robots render at ≥ 30 fps; clicking a robot shows live detail; each command works end-to-end; KPIs match Prometheus.
 - **Test cases:** manual + WebSocket API test.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** 🟨
+- **Evidence:** Backend verified: `test_console_api.py` passed (KPIs: robots, utilization 0.5, completed 1, reassignments 1, queue 2, throughput/min, avg e2e; robot detail returns A* route from robot-reported goal, seen_s_ago; page serves console.js). Unit 73 + DB tests 19 passed; `node --check console.js` ok. UI features: zoom (wheel) / pan (drag) / fit, state filters with counts, search by id, robot panel (status, pose→goal, battery bar, task+attempt, epoch, last seen, route, history), commands (go-to by clicking a cell, charge, pause/resume, maintenance, return to service, cancel task) with ack follow-up, KPI strip, DEGRADED banner. Browser check (≥30 fps @1000 robots, click/commands end-to-end): UNVERIFIED — no load runs per user request. KPIs come from Postgres + live snapshot, not cross-checked against Prometheus.
 
 ### P6-02 — Grafana dashboards and alerts
 - **Objective:** Provisioned dashboards for §10.1 metrics; alerts for offline spike, ingest lag, shed rate.

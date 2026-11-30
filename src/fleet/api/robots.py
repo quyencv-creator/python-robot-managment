@@ -11,11 +11,12 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from fleet.domain.geometry import Cell
+from fleet.domain.grid import astar
 from fleet.storage.repo import Repo
 
 router = APIRouter(prefix="/api", tags=["robots"])
 
-FIELDS = ("robot_id", "x", "y", "battery", "state", "liveness", "task_id", "epoch", "stuck")
+FIELDS = ("robot_id", "x", "y", "battery", "state", "liveness", "task_id", "epoch", "stuck", "goal", "seen_s_ago")
 
 
 class OpKind(StrEnum):
@@ -54,7 +55,11 @@ async def robot_detail(robot_id: str, req: Request) -> dict[str, Any]:
     repo = _repo(req)
     flags = (await repo.robot_flags()).get(robot_id, {})
     task = await repo.get_task(r["task_id"]) if r.get("task_id") else None
-    return {**r, "flags": flags, "task": task, "events": await repo.recent_events(robot_id, 30)}
+    path = None
+    if r.get("goal"):  # planned route, recomputed here from the robot-reported goal (the robot owns its plan)
+        cells = astar(req.app.state.warehouse, Cell(r["x"], r["y"]), Cell(*r["goal"]))
+        path = [[c.x, c.y] for c in cells] if cells else None
+    return {**r, "flags": flags, "task": task, "path": path, "events": await repo.recent_events(robot_id, 30)}
 
 
 @router.post("/robots/{robot_id}/commands", status_code=202)

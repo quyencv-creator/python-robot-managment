@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from fleet.api.hub import SnapshotHub
+from fleet.api.kpis import router as kpis_router
 from fleet.api.ratelimit import WriteRateLimit
 from fleet.api.robots import router as robots_router
 from fleet.api.tasks import router as tasks_router
@@ -46,6 +47,7 @@ def create_app(
     app.add_middleware(WriteRateLimit, rate=s.api_write_rps, burst=s.api_write_burst)
     app.include_router(tasks_router)
     app.include_router(robots_router)
+    app.include_router(kpis_router)
 
     @app.get("/api/map")
     def get_map() -> dict[str, Any]:

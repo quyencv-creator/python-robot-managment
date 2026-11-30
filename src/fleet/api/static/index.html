@@ -2,20 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Fleet — live map</title>
+<title>Fleet — operator console</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header>
-  <h1>Fleet live map</h1>
+  <h1>Fleet operator console</h1>
   <div id="conn" class="pill">connecting…</div>
-  <div id="counts"></div>
+  <div id="degraded" class="pill bad" hidden>DEGRADED — reassignment frozen</div>
+  <div id="kpis" class="kpis"></div>
 </header>
 <main>
-  <canvas id="map"></canvas>
-  <aside id="legend"></aside>
+  <section class="mapwrap">
+    <div class="toolbar">
+      <div id="filters" class="filters"></div>
+      <div class="tools">
+        <input id="search" placeholder="robot id…" size="10" autocomplete="off">
+        <button id="fit" title="Fit map (F)">Fit</button>
+        <span id="fps" class="muted"></span>
+      </div>
+    </div>
+    <canvas id="map"></canvas>
+    <div id="hint" class="hint" hidden>Click a free cell to send the robot there · Esc to cancel</div>
+  </section>
+  <aside id="panel">
+    <p class="muted">Click a robot on the map (or search by id) to see its details and send commands.</p>
+  </aside>
 </main>
-<script src="/static/map.js"></script>
+<script src="/static/console.js"></script>
 </body>
 </html>

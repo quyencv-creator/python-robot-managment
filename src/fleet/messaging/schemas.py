@@ -29,6 +29,7 @@ class Telemetry(_Msg):
     epoch: int = 0
     fault: str | None = None
     hb: float = Field(1.0, gt=0, le=60)  # robot's current heartbeat interval; liveness scales with it
+    goal: tuple[int, int] | None = None  # where the robot is heading (operator console path, P6-01)
 
 
 class TaskSpec(_Msg):

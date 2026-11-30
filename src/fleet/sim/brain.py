@@ -223,6 +223,7 @@ class RobotBrain:
             epoch=self.epoch,
             fault=self.fault,
             hb=self.current_heartbeat(),
+            goal=(self.path[-1].x, self.path[-1].y) if self.path else None,
         )
 
     def _route(self, goal: Cell, leg: Leg) -> bool:
