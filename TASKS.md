@@ -85,7 +85,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P6-01 | Operator console: map, robot detail, commands, KPIs | 🟨 | 8 | — | 2026-11-30 | — | needs browser check |
 | P6-02 | Grafana dashboards + alert rules | 🟨 | 3 | — | 2026-11-30 | — | rules unit-tested; live firing pending |
 | P6-03 | MQTT auth/ACL, API token, audit | ✅ | 3 | 3 | 2026-12-01 | 2026-12-01 | secure listener 11886 |
-| P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
+| P6-04 | README, demo script, recorded demo | 🟦 | 3 | — | 2026-12-01 | — |  |
 | P6-05 | Console task management + chaos panel + replay | ⬜ | 5 | — | — | — | D-12 |
 | P7-01 | Multi-agent path finding (reservation table) | ⬜ | 8 | — | — | — | stretch |
 | P7-02 | RL / learned dispatch policy vs heuristic | ⬜ | 10 | — | — | — | stretch |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-12-01 | P6-04 | ⬜ → 🟦 | started |
 | 2026-12-01 | P6-03 | → ✅ | secure listener 11886 |
 | 2026-12-01 | P6-03 | ⬜ → 🟦 | started |
 | 2026-11-30 | P6-02 | ⬜ → 🟨 | provisioning verified, live alert pending |
@@ -461,7 +462,7 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P6-01
 - **Acceptance criteria:** Fresh clone → demo running following README.
 - **Test cases:** manual run.
-- **Status:** ⬜
+- **Status:** 🟦
 - **Evidence:** —
 
 ### P6-05 — Console task management, chaos panel, replay
