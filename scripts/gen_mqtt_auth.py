@@ -23,13 +23,13 @@ def main() -> None:
     a = argparse.ArgumentParser()
     a.add_argument("--robots", default="0-999")
     a.add_argument("--extra", nargs="*", default=[], help="additional robot ids")
-    a.add_argument("--append", action="store_true", help="only add --extra robots to the existing file")
+    a.add_argument("--append", action="store_true", help="add --extra robots (and service accounts) in place")
     args = a.parse_args()
     if args.append:
-        cmds = [
-            f"mosquitto_passwd -b /mosquitto/config/passwd {rid} {robot_password(s.robot_secret, rid)}"
-            for rid in args.extra
-        ]
+        # service accounts are (re)set too, so --append also works on a fresh broker (CI)
+        creds = [(u, service_password(s.service_secret, u)) for u in SERVICE_USERS]
+        creds += [(rid, robot_password(s.robot_secret, rid)) for rid in args.extra]
+        cmds = [f"mosquitto_passwd -b /mosquitto/config/passwd {u} {pw}" for u, pw in creds]
         subprocess.run(["docker", "exec", CONTAINER, "sh", "-c", " && ".join([*cmds, "kill -HUP 1"])], check=True)
         print(f"added {len(args.extra)} robots; broker reloaded")
         return
