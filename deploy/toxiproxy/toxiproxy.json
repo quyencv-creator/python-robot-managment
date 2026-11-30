@@ -1,3 +1,5 @@
 [
-  {"name": "mqtt", "listen": "0.0.0.0:21883", "upstream": "mosquitto:1883", "enabled": true}
+  {"name": "mqtt",   "listen": "0.0.0.0:21883", "upstream": "mosquitto:1883", "enabled": true},
+  {"name": "mqtt_b", "listen": "0.0.0.0:21884", "upstream": "mosquitto:1883", "enabled": true},
+  {"name": "mqtt_c", "listen": "0.0.0.0:21885", "upstream": "mosquitto:1883", "enabled": true}
 ]

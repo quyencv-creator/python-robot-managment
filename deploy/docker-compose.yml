@@ -19,7 +19,10 @@ services:
     command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
     ports:
       - "${TOXIPROXY_API_PORT:-18474}:8474"
+      # one proxy per network zone so chaos can partition part of the fleet (P5-01)
       - "${MQTT_PROXY_PORT:-21883}:21883"
+      - "${MQTT_PROXY_PORT_B:-21884}:21884"
+      - "${MQTT_PROXY_PORT_C:-21885}:21885"
     volumes: ["./toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro"]
     depends_on:
       mosquitto: {condition: service_healthy}

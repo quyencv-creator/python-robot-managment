@@ -1,0 +1,5 @@
+# One of three network zones loses connectivity for 20 s (TCP stays open: blackhole), then heals.
+name: zone-partition
+seed: 7
+steps:
+  - {at: 15, action: partition, zone: mqtt_b, duration: 20}

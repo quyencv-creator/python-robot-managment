@@ -34,6 +34,7 @@ class RobotParams:
     charge_below: float = 20.0
     charged_above: float = 90.0
     heartbeat_s: float = 1.0
+    idle_heartbeat_s: float = 1.0  # adaptive rate for robots with nothing to do (PS-12); 1.0 = off
 
 
 @dataclass(slots=True)
@@ -136,7 +137,7 @@ class RobotBrain:
         out: list[Outgoing] = []
         if self.state not in (RobotState.FAULTED, RobotState.MAINTENANCE):
             out += self._advance(dt, now)
-        hb = self.params.heartbeat_s
+        hb = self.current_heartbeat()
         if self._next_tel is None or now >= self._next_tel - 1e-6:
             out.append(self.telemetry(now))
             # fixed-rate schedule (no drift from tick granularity); resync if we fell more than a beat behind
@@ -201,6 +202,10 @@ class RobotBrain:
         return [self.telemetry(now)]  # task_id still reported so the backend knows what was lost
 
     # ---- helpers -----------------------------------------------------------------------------------------
+    def current_heartbeat(self) -> float:
+        idle = self.task is None and not self.path and self.state in (RobotState.IDLE, RobotState.CHARGING)
+        return self.params.idle_heartbeat_s if idle else self.params.heartbeat_s
+
     def telemetry(self, now: float) -> Telemetry:
         self.seq += 1
         return Telemetry(
@@ -215,6 +220,7 @@ class RobotBrain:
             task_id=self.task.task_id if self.task else None,
             epoch=self.epoch,
             fault=self.fault,
+            hb=self.current_heartbeat(),
         )
 
     def _route(self, goal: Cell, leg: Leg) -> bool:

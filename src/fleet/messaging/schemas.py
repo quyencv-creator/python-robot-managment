@@ -28,6 +28,7 @@ class Telemetry(_Msg):
     task_id: str | None = None
     epoch: int = 0
     fault: str | None = None
+    hb: float = Field(1.0, gt=0, le=60)  # robot's current heartbeat interval; liveness scales with it
 
 
 class TaskSpec(_Msg):

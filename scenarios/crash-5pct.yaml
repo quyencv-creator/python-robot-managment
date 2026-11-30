@@ -1,0 +1,5 @@
+# 5% of robots lose power for 20 s (> OFFLINE threshold) — their tasks must be reassigned.
+name: crash-5pct
+seed: 11
+steps:
+  - {at: 15, action: power_off, select: {fraction: 0.05}, duration: 20}

@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-01
+**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-02
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 24 |
+| ✅ Done | 25 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 13 |
-| Completion (tasks) | 65% |
+| ⬜ Not started | 12 |
+| Completion (tasks) | 68% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 84 h |
-| Actual effort spent | 23 h |
-| Remaining estimate | 72 h |
-| Completion (effort) | 54% |
+| Estimated effort (done tasks) | 89 h |
+| Actual effort spent | 25.5 h |
+| Remaining estimate | 67 h |
+| Completion (effort) | 57% |
 
 ```
-Overall  [███████████░░░░░░░░░]  54%  (24/37 tasks, 84/156 h)
+Overall  [███████████░░░░░░░░░]  57%  (25/37 tasks, 89/156 h)
 ```
 
 ### By phase
@@ -42,10 +42,10 @@ Overall  [███████████░░░░░░░░░]  54%  (2
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
-| 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
+| 5 | Chaos, overload & scale | 5 | 1 | 0 | 0 | 0 | 4 | 24 | 2.5 | 21% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **24** | **0** | **0** | **0** | **13** | **156** | **23** | **54%** |
+| **Total** | | **37** | **25** | **0** | **0** | **0** | **12** | **156** | **25.5** | **57%** |
 
 ### Task tracker
 
@@ -77,7 +77,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | matching default (D-16) |
 | P4-05 | Scheduler leader election + failover | ✅ | 3 | 1.5 | 2026-11-30 | 2026-11-30 | takeover 0.93 s |
 | P4-06 | Operator command API (intents, fenced, audited) | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | intents only, no position writes |
-| P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
+| P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ✅ | 5 | 2.5 | 2026-11-30 | 2026-11-30 | 3 network zones |
 | P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ⬜ | 4 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P5-01 | → ✅ | 3 network zones |
+| 2026-11-30 | P5-01 | ⬜ → 🟦 | started |
 | 2026-11-30 | P4-06 | → ✅ | intents only, no position writes |
 | 2026-11-30 | P4-05 | → ✅ | takeover 0.93 s |
 | 2026-11-30 | P4-04 | → ✅ | matching default (D-16) |
@@ -380,8 +382,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P2-04, P1-02
 - **Acceptance criteria:** Same seed → same event timeline (PS-14).
 - **Test cases:** determinism test.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** Unit `test_chaos_plan.py` 5 passed: same seed → identical plan, different seed → different (PS-14); fraction/count/zone selection; plan identical for every shard; invalid action/fraction rejected; 4 shipped scenarios parse. Integration `test_chaos_engine.py`: 15 robots in 3 Toxiproxy zones, partition mqtt_b → "zone_b=5 offline=5" (exactly that zone, nobody else), fault → 2 FAULTED events, battery 4% → 2 CHARGING; zone b back ONLINE after heal; toxics list empty afterwards. Bug fixed: interrupted runs stranded toxics (zone stayed dead) → runner removes its toxics on exit, tests reset Toxiproxy first.
 
 ### P5-02 — Backpressure and shedding
 - **Objective:** Bounded ingest queue, idle-telemetry sampling, command priority, API rate limits.

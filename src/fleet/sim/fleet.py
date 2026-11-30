@@ -14,6 +14,7 @@ from fleet.config import get_settings
 from fleet.domain.grid import Warehouse, generate, random_free
 from fleet.observability.logging import configure_logging, get_logger
 from fleet.sim.brain import RobotBrain, RobotParams
+from fleet.sim.chaos import ChaosRunner, Scenario, plan
 from fleet.sim.runner import RobotRunner
 
 
@@ -37,6 +38,13 @@ class SimConfig:
     height: int = 100
     ramp_s: float = 5.0  # spread initial connects to avoid a connect storm
     speed_cells_s: float = 2.0
+    ports: tuple[int, ...] = ()  # one Toxiproxy port per network zone; robot k of all_ids → ports[k % n]
+    all_ids: range | None = None  # the whole fleet (for zones and chaos plans); defaults to ids
+    scenario: Scenario | None = None
+    toxiproxy_url: str | None = None
+    api_url: str | None = None
+    network_owner: bool = True  # exactly one shard applies network-level chaos
+    idle_heartbeat_s: float = 1.0
 
 
 def build_robots(cfg: SimConfig, wh: Warehouse) -> list[RobotBrain]:
@@ -49,7 +57,7 @@ def build_robots(cfg: SimConfig, wh: Warehouse) -> list[RobotBrain]:
                 wh,
                 random_free(wh, rng),
                 battery=rng.uniform(40, 100),
-                params=RobotParams(speed_cells_s=cfg.speed_cells_s),
+                params=RobotParams(speed_cells_s=cfg.speed_cells_s, idle_heartbeat_s=cfg.idle_heartbeat_s),
             )
         )
     return out
@@ -59,8 +67,15 @@ async def run_shard(
     cfg: SimConfig, stop: asyncio.Event | None = None, runners_out: list[RobotRunner] | None = None
 ) -> list[RobotRunner]:
     wh = generate(cfg.width, cfg.height)
+    all_ids = cfg.all_ids or cfg.ids
+    ports = cfg.ports or (cfg.port,)
+    first = all_ids.start
+
+    def port_of(rid: str) -> int:
+        return ports[(int(rid[1:]) - first) % len(ports)]
+
     runners = [
-        RobotRunner(b, cfg.host, cfg.port, tick_s=cfg.tick_s, rng=random.Random(cfg.seed + k))
+        RobotRunner(b, cfg.host, port_of(b.robot_id), tick_s=cfg.tick_s, rng=random.Random(cfg.seed + k))
         for k, b in enumerate(build_robots(cfg, wh))
     ]
     if runners_out is not None:
@@ -73,6 +88,15 @@ async def run_shard(
         await r.run()
 
     tasks = [asyncio.create_task(start(r)) for r in runners]
+    if cfg.scenario is not None:
+        steps = plan(cfg.scenario, [robot_id(i) for i in all_ids], len(ports))
+        chaos = ChaosRunner(steps, runners, cfg.toxiproxy_url, cfg.api_url, cfg.network_owner)
+
+        async def run_chaos() -> None:
+            await asyncio.sleep(cfg.ramp_s)
+            await chaos.run()
+
+        tasks.append(asyncio.create_task(run_chaos()))
     stop = stop or asyncio.Event()
     t0 = time.time()
     while not stop.is_set():
@@ -124,11 +148,34 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--host", default=s.mqtt_host)
     p.add_argument("--port", type=int, default=s.mqtt_robot_port)
     p.add_argument("--speed", type=float, default=2.0, help="cells per second")
+    p.add_argument("--ports", default=None, help="comma-separated Toxiproxy ports = network zones (default: --port)")
+    p.add_argument("--idle-heartbeat", type=float, default=1.0, help="heartbeat interval for idle robots (s)")
+    p.add_argument("--scenario", default=None, help="chaos scenario YAML")
+    p.add_argument("--api", default=f"http://127.0.0.1:{s.api_port}")
     a = p.parse_args(argv)
     ids = parse_range(a.robots)
     n = a.procs
     shards = [ids[k::n] for k in range(n)]
-    cfgs = [SimConfig(ids=sh, seed=a.seed, host=a.host, port=a.port, speed_cells_s=a.speed) for sh in shards if len(sh)]
+    ports = tuple(int(x) for x in a.ports.split(",")) if a.ports else (a.port,)
+    scenario = Scenario.load(a.scenario) if a.scenario else None
+    cfgs = [
+        SimConfig(
+            ids=sh,
+            seed=a.seed,
+            host=a.host,
+            port=a.port,
+            speed_cells_s=a.speed,
+            ports=ports,
+            all_ids=ids,
+            scenario=scenario,
+            toxiproxy_url=s.toxiproxy_api,
+            api_url=a.api,
+            network_owner=(k == 0),
+            idle_heartbeat_s=a.idle_heartbeat,
+        )
+        for k, sh in enumerate(shards)
+        if len(sh)
+    ]
     ctx = mp.get_context("spawn")
     procs = [ctx.Process(target=_proc_main, args=(c, os.getpid()), name=f"sim-{k}") for k, c in enumerate(cfgs)]
 

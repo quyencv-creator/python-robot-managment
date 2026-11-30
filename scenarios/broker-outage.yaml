@@ -1,0 +1,7 @@
+# Whole fleet goes silent (all zones blackholed) for 25 s → DEGRADED mode, no reassignment storm (P5-04).
+name: broker-outage
+seed: 3
+steps:
+  - {at: 15, action: partition, zone: mqtt, duration: 25}
+  - {at: 15, action: partition, zone: mqtt_b, duration: 25}
+  - {at: 15, action: partition, zone: mqtt_c, duration: 25}

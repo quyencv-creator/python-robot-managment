@@ -7,17 +7,21 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
 import uvicorn
 
 from fleet.config import Settings
 from fleet.fleet_state.service import FleetStateService
 from fleet.scheduler.service import SchedulerService
+from fleet.sim.chaos import Scenario
 from fleet.sim.fleet import SimConfig, run_shard
 from fleet.sim.runner import RobotRunner
 from fleet.storage.repo import Repo
 
-from .conftest import MQTT_HOST, MQTT_PORT, MQTT_PROXY_PORT
+from .conftest import MQTT_HOST, MQTT_PORT, MQTT_PROXY_PORT, TOXIPROXY_API
 from .pgfixture import private_repo
+
+PROXY_PORTS = (MQTT_PROXY_PORT, MQTT_PROXY_PORT + 1, MQTT_PROXY_PORT + 2)
 
 
 def free_port() -> int:
@@ -51,9 +55,19 @@ class Stack:
 
 
 @contextlib.asynccontextmanager
-async def stack(n_robots: int, seed: int, n_schedulers: int = 1, **overrides: Any) -> AsyncIterator[Stack]:
+async def stack(
+    n_robots: int,
+    seed: int,
+    n_schedulers: int = 1,
+    zones: int = 1,
+    scenario: Scenario | None = None,
+    sim: dict[str, Any] | None = None,
+    **overrides: Any,
+) -> AsyncIterator[Stack]:
     base = seed * 10_000
     ids = range(base, base + n_robots)
+    async with httpx.AsyncClient() as c:
+        await c.post(f"{TOXIPROXY_API}/reset")  # clean network: no toxics left by an earlier interrupted run
     async with private_repo() as repo:
         s = Settings(
             mqtt_host=MQTT_HOST,
@@ -86,6 +100,10 @@ async def stack(n_robots: int, seed: int, n_schedulers: int = 1, **overrides: An
             ramp_s=0.5,
             speed_cells_s=8,
             tick_s=0.1,
+            ports=PROXY_PORTS[:zones],
+            scenario=scenario,
+            toxiproxy_url=TOXIPROXY_API,
+            **(sim or {}),
         )
         st.tasks["sim"] = asyncio.create_task(run_shard(cfg, stop, st.runners))
         try:

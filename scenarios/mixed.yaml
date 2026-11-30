@@ -1,0 +1,10 @@
+# A rough shift: latency, a few stuck/faulted robots, a burst of telemetry, a flood of tasks.
+name: mixed
+seed: 42
+steps:
+  - {at: 10, action: latency, zone: mqtt, duration: 20, params: {ms: 800, jitter: 400}}
+  - {at: 15, action: stuck, select: {count: 5}, duration: 60}
+  - {at: 20, action: fault, select: {count: 5}, params: {reason: motor_overcurrent}}
+  - {at: 25, action: battery, select: {fraction: 0.02}, params: {level: 4}}
+  - {at: 30, action: burst, select: {fraction: 0.5}, duration: 15, params: {factor: 10}}
+  - {at: 35, action: task_flood, params: {count: 2000, seed: 1}}
