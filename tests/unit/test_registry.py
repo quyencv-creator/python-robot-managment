@@ -1,0 +1,109 @@
+from fleet.domain.robot import Liveness, RobotState
+from fleet.fleet_state.registry import Registry, Thresholds
+from fleet.messaging.schemas import EventKind, Status, Telemetry
+
+
+def tel(
+    seq: int,
+    *,
+    rid: str = "r1",
+    sess: str = "s1",
+    x: int = 0,
+    state: RobotState = RobotState.IDLE,
+    task: str | None = None,
+    fault: str | None = None,
+) -> Telemetry:
+    return Telemetry(
+        robot_id=rid, session_id=sess, seq=seq, ts=0, x=x, y=0, battery=50, state=state, task_id=task, fault=fault
+    )
+
+
+def kinds(evs: list) -> list[EventKind]:  # type: ignore[type-arg]
+    return [e.kind for e in evs]
+
+
+def test_first_seen_and_dedupe_reorder() -> None:
+    reg = Registry()
+    assert kinds(reg.apply(tel(5), 0)) == [EventKind.ONLINE]
+    assert reg.apply(tel(5, x=9), 0.1) == []  # duplicate
+    assert reg.apply(tel(3, x=9), 0.2) == []  # reordered
+    assert reg.robots["r1"].x == 0 and reg.dropped_stale == 2
+    reg.apply(tel(6, x=1), 0.3)
+    assert reg.robots["r1"].x == 1
+
+
+def test_new_session_resets_seq() -> None:
+    reg = Registry()
+    reg.apply(tel(100), 0)
+    evs = reg.apply(tel(1, sess="s2"), 1)
+    assert kinds(evs) == [EventKind.ONLINE] and evs[0].info == "new_session"
+    assert reg.robots["r1"].seq == 1
+
+
+def test_suspect_then_offline_timing() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    reg.apply(tel(1), 100)
+    assert reg.check(102.9) == []
+    assert kinds(reg.check(103.0)) == [EventKind.SUSPECT]
+    assert reg.check(109.9) == []
+    assert kinds(reg.check(110.0)) == [EventKind.OFFLINE]
+    assert reg.check(200) == []  # reported once
+    evs = reg.apply(tel(2), 201)
+    assert kinds(evs) == [EventKind.ONLINE] and evs[0].info == "recovered_from_OFFLINE"
+
+
+def test_regular_heartbeats_never_suspect() -> None:
+    reg = Registry()
+    for i in range(100):
+        reg.apply(tel(i + 1), float(i))
+        assert reg.check(float(i) + 0.5) == []
+    assert reg.robots["r1"].liveness is Liveness.ONLINE
+
+
+def test_heartbeat_gap_under_threshold_with_jitter() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    reg.apply(tel(1), 0)
+    reg.apply(tel(2), 2.9)  # one lost packet + jitter
+    assert reg.check(5.5) == []
+
+
+def test_last_will_only_for_current_session() -> None:
+    reg = Registry()
+    reg.apply(tel(1, sess="new"), 0)
+    assert reg.apply_status(Status(robot_id="r1", online=False, session_id="old"), 1) == []
+    evs = reg.apply_status(Status(robot_id="r1", online=False, session_id="new"), 1)
+    assert kinds(evs) == [EventKind.OFFLINE] and evs[0].info == "last_will"
+    assert reg.check(50) == []  # not reported twice by the timer
+
+
+def test_fault_event_once_with_task() -> None:
+    reg = Registry()
+    reg.apply(tel(1, state=RobotState.BUSY, task="t1"), 0)
+    evs = reg.apply(tel(2, state=RobotState.FAULTED, task="t1", fault="motor"), 1)
+    assert kinds(evs) == [EventKind.FAULTED] and evs[0].task_id == "t1"
+    assert reg.apply(tel(3, state=RobotState.FAULTED, task="t1", fault="motor"), 2) == []
+
+
+def test_stuck_detection() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    reg.apply(tel(1, state=RobotState.BUSY, task="t1", x=1), 0)
+    for i in range(2, 40):
+        reg.apply(tel(i, state=RobotState.BUSY, task="t1", x=1), float(i))
+        evs = reg.check(float(i))
+        if i <= 30:
+            assert evs == []
+        elif i == 31:
+            assert kinds(evs) == [EventKind.STUCK] and evs[0].task_id == "t1"
+        else:
+            assert evs == []
+    reg.apply(tel(50, state=RobotState.BUSY, task="t1", x=2), 40)
+    assert reg.robots["r1"].stuck is False
+
+
+def test_heap_stays_bounded_by_live_deadlines() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    for t in range(1000):
+        for k in range(10):
+            reg.apply(tel(t + 1, rid=f"r{k}"), float(t))
+        reg.check(float(t))
+    assert len(reg._heap) <= 10 * 4  # ~suspect_after/interval entries per robot

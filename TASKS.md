@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-01
+**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-02
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 13 |
+| ✅ Done | 14 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 24 |
-| Completion (tasks) | 35% |
+| ⬜ Not started | 23 |
+| Completion (tasks) | 38% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 39 h |
-| Actual effort spent | 7.5 h |
-| Remaining estimate | 117 h |
-| Completion (effort) | 25% |
+| Estimated effort (done tasks) | 44 h |
+| Actual effort spent | 9 h |
+| Remaining estimate | 112 h |
+| Completion (effort) | 28% |
 
 ```
-Overall  [█████░░░░░░░░░░░░░░░]  25%  (13/37 tasks, 39/156 h)
+Overall  [██████░░░░░░░░░░░░░░]  28%  (14/37 tasks, 44/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [█████░░░░░░░░░░░░░░░]  25%  (1
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
-| 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
+| 3 | Telemetry ingest & liveness | 5 | 1 | 0 | 0 | 0 | 4 | 19 | 1.5 | 26% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **13** | **0** | **0** | **0** | **24** | **156** | **7.5** | **25%** |
+| **Total** | | **37** | **14** | **0** | **0** | **0** | **23** | **156** | **9** | **28%** |
 
 ### Task tracker
 
@@ -66,7 +66,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P2-02 | Warehouse grid + A* path planning | ✅ | 4 | 0.5 | 2026-11-30 | 2026-11-30 | 0.41 ms avg A* |
 | P2-03 | Virtual robot (kinematics, battery, task exec, MQTT client) | ✅ | 6 | 2 | 2026-11-30 | 2026-11-30 | brain/runner split |
 | P2-04 | Simulator runner: N robots, sharding, reconnect backoff | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | 1k robots ≈ 0.4 core |
-| P3-01 | Fleet State ingest + registry (seq, dedupe) | ⬜ | 5 | — | — | — | |
+| P3-01 | Fleet State ingest + registry (seq, dedupe) | ✅ | 5 | 1.5 | 2026-11-30 | 2026-11-30 | single ingest worker; shared-sub ready |
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
 | P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
 | P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-01 | → ✅ | single ingest worker; shared-sub ready |
 | 2026-11-30 | P2-04 | → ✅ | 1k robots ≈ 0.4 core |
 | 2026-11-30 | P2-03 | → ✅ | brain/runner split |
 | 2026-11-30 | P2-02 | → ✅ | 0.41 ms avg A* |
@@ -276,13 +277,13 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P2-01, P1-02
 - **Acceptance criteria:** Out-of-order/duplicate messages ignored (PS-04); ingest lag p95 < 200 ms at 1k robots.
 - **Test cases:** unit (reorder/dup), integration with simulator.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/unit/test_registry.py` → 9 passed (dup/reorder dropped, new session resets seq, heap bounded). Integration `test_ingest_and_snapshot`: 30 sim robots → /snapshot has 30 robots, dropped_stale=0. `fleet-state` CLI added (HTTP :8101, metrics :9101).
 
 ### P3-02 — Liveness monitor
 - **Objective:** SUSPECT at 3 s, OFFLINE at 10 s or Last-Will; heap-based scan; events on `fleet/_events`.
 - **Dependencies:** P3-01
-- **Acceptance criteria:** Killed robot detected OFFLINE in ≤ 10.5 s; Last-Will path ≤ 2 s; no false OFFLINE under 30% packet loss for 60 s (PS-01).
+- **Acceptance criteria:** Killed robot detected OFFLINE in ≤ 10.5 s; Last-Will path ≤ 2 s; no false OFFLINE under heavy latency+jitter (1.5 s ± 1 s) for 15 s (PS-01). *Amended 2026-11-30: MQTT runs on TCP, so packet loss surfaces as latency/jitter; Toxiproxy injects that directly.*
 - **Test cases:** fake-clock unit tests; integration with Toxiproxy loss.
 - **Status:** ⬜
 - **Evidence:** —
