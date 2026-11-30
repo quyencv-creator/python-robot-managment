@@ -53,3 +53,23 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q"
+
+[tool.importlinter]
+root_package = "fleet"
+
+[[tool.importlinter.contracts]]
+name = "domain is pure (no I/O layers)"
+type = "forbidden"
+source_modules = ["fleet.domain"]
+forbidden_modules = ["fleet.messaging", "fleet.sim", "fleet.fleet_state", "fleet.scheduler", "fleet.api", "fleet.storage", "fleet.observability"]
+
+[[tool.importlinter.contracts]]
+name = "simulator only sees what a robot sees"
+type = "forbidden"
+source_modules = ["fleet.sim"]
+forbidden_modules = ["fleet.fleet_state", "fleet.scheduler", "fleet.api", "fleet.storage"]
+
+[[tool.importlinter.contracts]]
+name = "services talk over MQTT/DB/HTTP only"
+type = "independence"
+modules = ["fleet.fleet_state", "fleet.scheduler", "fleet.api", "fleet.sim"]
