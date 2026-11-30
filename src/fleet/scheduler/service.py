@@ -53,6 +53,7 @@ class SchedulerService:
                     log.info("leader_acquired", name=self.name)
                     m.SCHED_LEADER.set(1)
                     self.is_leader.set()
+                    self.core.hold_reaping("leadership_acquired")
                     try:
                         await self._lead(lock_conn)
                     finally:

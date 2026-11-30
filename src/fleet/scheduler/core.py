@@ -63,6 +63,7 @@ class SchedulerCore:
         self.known_robots: set[str] = set()
         self._last_abort: dict[str, float] = {}
         self.degraded = False
+        self.reap_hold_until = 0.0
 
     # ---- tick -----------------------------------------------------------------------------------------------
     async def tick(self, snapshot_rows: Sequence[Sequence[Any]], degraded: bool | None = None) -> dict[str, int]:
@@ -78,8 +79,9 @@ class SchedulerCore:
         leases = await self.repo.active_leases()
         stats = {"renewed": await self._renew(robots, leases)}
         stats["fenced"] = await self._fence(robots, leases, flags)
-        if self.degraded:
-            # freeze: nobody is reassigned because the network is sick; keep every lease alive meanwhile
+        if self.degraded or time.monotonic() < self.reap_hold_until:
+            # freeze: nobody is reassigned because the network is sick (or we just came back and have not yet seen
+            # the robots' renewals); keep every lease alive meanwhile
             stats["expired"] = 0
             stats["held"] = await self.repo.extend_all(self.s.lease_s)
         else:
@@ -300,7 +302,16 @@ class SchedulerCore:
         await self.repo.update_operator_command(op["id"], "SENT", None, cmd.cmd_id)
         await self.send(cmd)
 
+    def hold_reaping(self, why: str) -> None:
+        """Grace period before leases may be reclaimed (D-18a): after an outage clears, or when this scheduler
+        (re)gains leadership, leases may look expired only because nobody could renew them. Robots that are alive
+        reconnect (with backoff) and renew within the grace; the rest are reclaimed when it ends."""
+        self.reap_hold_until = time.monotonic() + self.s.reap_grace_s
+        log.info("reaping_held", why=why, seconds=self.s.reap_grace_s)
+
     def _set_degraded(self, on: bool, why: str) -> None:
+        if self.degraded and not on:
+            self.hold_reaping("recovered")
         self.degraded = on
         m.SCHED_DEGRADED.set(1 if on else 0)
         log.warning("degraded_mode" if on else "degraded_mode_cleared", why=why)

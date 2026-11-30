@@ -227,8 +227,36 @@ async def test_degraded_mode_freezes_reassignment(h: Harness) -> None:
     stats = await h.core.tick([row("A", live="OFFLINE", state="BUSY", task=tid, epoch=a.epoch), row("B", 6, 6)])
     assert stats["expired"] == 0 and stats["assigned"] == 0 and stats["held"] >= 1
     assert await h.status(tid) == "IN_PROGRESS"
-    # recovery via snapshot flag; A never returns → lease runs out normally → reassigned
+    # recovery via snapshot flag; A never returns → after the reclaim grace (D-18a) its task is reassigned
+    h.core.s.reap_grace_s = 0.3
     await asyncio.sleep(0.7)
     await h.core.tick([row("B", 6, 6)], degraded=False)
+    assert await h.status(tid) == "IN_PROGRESS"  # grace: A might still be reconnecting
+    await asyncio.sleep(0.7)  # grace over, and the lease extended during the grace has run out too
+    await h.core.tick([row("B", 6, 6)])
     assert await h.status(tid) in ("PENDING", "ASSIGNED")
     assert h.take(CommandKind.ASSIGN)
+
+
+async def test_reaping_held_after_recovery_and_on_new_leadership(h: Harness) -> None:
+    h.core.s.reap_grace_s = 0.8
+    [tid] = await h.repo.create_tasks([NewTask((5, 5), (0, 0))])
+    await h.core.tick([row("A", 5, 5)])
+    [a] = h.take(CommandKind.ASSIGN)
+    await h.accept(a)
+    await h.core.on_event(FleetEvent(kind=EventKind.DEGRADED, robot_id=None, ts=0))
+    await asyncio.sleep(0.7)  # lease (0.6 s) runs out during the outage
+    await h.core.on_event(FleetEvent(kind=EventKind.RECOVERED, robot_id=None, ts=0))
+    straggler = row("A", 5, 5, live="OFFLINE", state="BUSY", task=tid, epoch=a.epoch)
+    stats = await h.core.tick([straggler])  # just recovered: A still reconnecting → must not lose its task
+    assert stats["expired"] == 0 and await h.status(tid) == "IN_PROGRESS"
+    await h.core.tick([row("A", 5, 5, state="BUSY", task=tid, epoch=a.epoch)])  # A is back and renews
+    await asyncio.sleep(0.9)  # grace over; renewed lease still valid
+    await h.core.tick([row("A", 5, 5, state="BUSY", task=tid, epoch=a.epoch)])
+    assert await h.status(tid) == "IN_PROGRESS"
+    # new leadership: same protection
+    h.core.hold_reaping("leadership_acquired")
+    await asyncio.sleep(0.7)
+    assert (await h.core.tick([straggler]))["expired"] == 0
+    await asyncio.sleep(0.9)
+    assert (await h.core.tick([straggler]))["expired"] == 1  # really gone → reclaimed after the grace

@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     ack_timeout_s: float = 5.0
     lease_s: float = 15.0  # renewed by every heartbeat that shows the robot on the task
     abort_resend_s: float = 5.0
+    reap_grace_s: float = 30.0  # ≥ robot reconnect backoff cap; see D-18a
     max_attempts: int = 3
     min_battery_assign: float = 30.0
     charge_below: float = 20.0
