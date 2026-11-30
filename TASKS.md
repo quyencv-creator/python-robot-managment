@@ -16,21 +16,21 @@ the single source of truth for progress and is updated after every task.
 
 | Metric | Value |
 |---|---|
-| Total tasks | 34 |
+| Total tasks | 37 |
 | ✅ Done | 0 |
 | 🟨 Implemented, verifying | 4 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 30 |
+| ⬜ Not started | 33 |
 | Completion (tasks) | 0% |
-| Estimated effort (total) | 142 h |
+| Estimated effort (total) | 156 h |
 | Estimated effort (done tasks) | 0 h |
 | Actual effort spent | 0 h |
-| Remaining estimate | 142 h |
+| Remaining estimate | 156 h |
 | Completion (effort) | 0% |
 
 ```
-Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0/34 tasks, 0/142 h)
+Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0/37 tasks, 0/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [░░░░░░░░░░░░░░░░░░░░]   0%  (0
 | 0 | Requirements, architecture, risks | 5 | 0 | 4 | 0 | 0 | 1 | 11 | 0 | 0% |
 | 1 | Foundation & tooling | 4 | 0 | 0 | 0 | 0 | 4 | 10 | 0 | 0% |
 | 2 | Domain core & simulator | 4 | 0 | 0 | 0 | 0 | 4 | 18 | 0 | 0% |
-| 3 | Telemetry ingest & liveness | 4 | 0 | 0 | 0 | 0 | 4 | 16 | 0 | 0% |
-| 4 | Scheduler & reassignment | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
+| 3 | Telemetry ingest & liveness | 5 | 0 | 0 | 0 | 0 | 5 | 19 | 0 | 0% |
+| 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
-| 6 | Dashboard, observability, security | 4 | 0 | 0 | 0 | 0 | 4 | 15 | 0 | 0% |
+| 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **34** | **0** | **4** | **0** | **0** | **30** | **142** | **0** | **0%** |
+| **Total** | | **37** | **0** | **4** | **0** | **0** | **33** | **156** | **0** | **0%** |
 
 ### Task tracker
 
@@ -70,20 +70,23 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ⬜ | 5 | — | — | — | |
 | P3-03 | Stuck-robot watchdog + fault events | ⬜ | 2 | — | — | — | |
 | P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
+| P3-05 | Read-only debug map (WebSocket + canvas) | ⬜ | 3 | — | — | — | D-12 |
 | P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
 | P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
 | P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
+| P4-06 | Operator command API (intents, fenced, audited) | ⬜ | 4 | — | — | — | D-12 |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
 | P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ⬜ | 4 | — | — | — | |
 | P5-05 | Chaos E2E test suite | ⬜ | 5 | — | — | — | |
-| P6-01 | Live dashboard (WebSocket + canvas map + KPIs) | ⬜ | 6 | — | — | — | |
+| P6-01 | Operator console: map, robot detail, commands, KPIs | ⬜ | 8 | — | — | — | D-12 |
 | P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
 | P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
 | P6-04 | README, demo script, recorded demo | ⬜ | 3 | — | — | — | |
+| P6-05 | Console task management + chaos panel + replay | ⬜ | 5 | — | — | — | D-12 |
 | P7-01 | Multi-agent path finding (reservation table) | ⬜ | 8 | — | — | — | stretch |
 | P7-02 | RL / learned dispatch policy vs heuristic | ⬜ | 10 | — | — | — | stretch |
 | P7-03 | ROS 2 bridge for one simulated robot | ⬜ | 8 | — | — | — | stretch |
@@ -94,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-05, P4-06, P6-01, P6-05 | backlog amended | operator UI added (D-12): early debug map, command API, console split |
 | 2026-11-30 | P0-01..P0-04 | ⬜ → 🟨 | docs written, pending review |
 | 2026-11-30 | — | TASKS.md created | |
 
@@ -284,6 +288,15 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Status:** ⬜
 - **Evidence:** —
 
+### P3-05 — Read-only debug map
+- **Objective:** Minimal FastAPI page + WebSocket pushing Fleet State snapshot (≤ 5 Hz); canvas grid with robots colored by state (ARCHITECTURE §7.7 step 1).
+- **Dependencies:** P3-01, P2-02
+- **Files/Components:** `fleet/api/`, `fleet/api/static/`
+- **Acceptance criteria:** 1,000 simulated robots visible and moving; killed robot turns SUSPECT → OFFLINE color.
+- **Test cases:** WebSocket snapshot test (httpx/websockets); manual visual check.
+- **Status:** ⬜
+- **Evidence:** —
+
 # Phase 4 — Scheduler & reassignment
 
 ### P4-01 — Task API
@@ -323,6 +336,14 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-03
 - **Acceptance criteria:** Kill leader → standby assigns within 5 s; never two leaders (PS-06).
 - **Test cases:** integration with two scheduler processes.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P4-06 — Operator command API
+- **Objective:** Endpoints for pause/resume, send to charger, go to cell, maintenance/return to service, drain zone; stored in `operator_commands`, executed by scheduler with epoch fencing; audited in `events` (ARCHITECTURE §7.7, §8).
+- **Dependencies:** P4-03
+- **Acceptance criteria:** Commands to OFFLINE robots are rejected; go-to-cell on a BUSY robot requires explicit task cancel/reassign; every command has an audit event. No endpoint can set robot position.
+- **Test cases:** API + integration tests per command; stale-epoch rejection.
 - **Status:** ⬜
 - **Evidence:** —
 
@@ -370,10 +391,10 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 
 # Phase 6 — Dashboard, observability, security
 
-### P6-01 — Live dashboard
-- **Objective:** WebSocket snapshot ≤ 5 Hz, canvas map colored by state, KPI panel (§7.7), chaos trigger buttons.
-- **Dependencies:** P4-03
-- **Acceptance criteria:** 1,000 robots render smoothly; KPIs match Prometheus.
+### P6-01 — Operator console
+- **Objective:** Extend the debug map: zoom/pan, filters, planned path, robot detail panel (pose, battery, task, epoch, last_seen, fault history), command buttons wired to P4-06, KPI panel (ARCHITECTURE §7.7 step 2).
+- **Dependencies:** P3-05, P4-06
+- **Acceptance criteria:** 1,000 robots render at ≥ 30 fps; clicking a robot shows live detail; each command works end-to-end; KPIs match Prometheus.
 - **Test cases:** manual + WebSocket API test.
 - **Status:** ⬜
 - **Evidence:** —
@@ -399,6 +420,14 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P6-01
 - **Acceptance criteria:** Fresh clone → demo running following README.
 - **Test cases:** manual run.
+- **Status:** ⬜
+- **Evidence:** —
+
+### P6-05 — Console task management, chaos panel, replay
+- **Objective:** Task list/filter/cancel, create task by clicking pickup → dropoff, chaos buttons calling the scenario engine, optional incident replay from `events`.
+- **Dependencies:** P6-01, P5-01
+- **Acceptance criteria:** Task created from map is completed by a robot; chaos button triggers partition and the map shows detection + reassignment.
+- **Test cases:** API tests; manual demo recorded in Evidence.
 - **Status:** ⬜
 - **Evidence:** —
 
@@ -437,7 +466,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 | Scheduler assigns tasks | P4-01, P4-02, P4-04 | P4-02, P4-04 |
 | Detect disconnected robots (PS-01) | P3-02 | P3-02, P5-05 |
 | Reassign tasks from failed robots (PS-02, PS-03, PS-09) | P3-03, P4-03 | P4-03, P5-05 |
-| Dashboard of fleet performance | P6-01, P6-02 | P6-01, P6-02 |
+| Dashboard of fleet performance | P3-05, P6-01, P6-02 | P6-01, P6-02 |
+| Operator UI: robot position/info, commands, tasks (D-12) | P3-05, P4-06, P6-01, P6-05 | P4-06, P6-01, P6-05 |
 | Simulate network faults, disconnects, overload (PS-05, PS-07, PS-08) | P5-01, P5-02, P5-04 | P5-05 |
 | Scale to 10,000, cost control (PS-11, PS-12, PS-13) | P3-02, P5-02, P5-03 | P5-03 |
 | Safety / stability (PS-06, PS-14) | P4-05, P5-01, P6-03 | P4-05, P5-01, P6-03 |

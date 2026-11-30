@@ -206,11 +206,24 @@ Scenario YAML: `at: 30s, action: partition, target: robots[0:100], duration: 20s
 - API WebSocket sends a downsampled snapshot (≤ 5 Hz, delta-encoded), never per-message fan-out.
 - Task API rate-limited; scheduler batch capped (e.g. 500 assignments/tick).
 
-### 7.7 Dashboard
-- Live map (HTML canvas): robots colored by state, chargers, zones.
-- KPIs: robots by state, tasks/min throughput, avg task latency (created→completed), p95 assignment latency, utilization,
-  reassignment count, offline detections, messages/s, shed rate.
-- Grafana for time-series + alerts; the custom page for the operator's live view.
+### 7.7 Dashboard and operator console
+Delivered in two steps (D-12):
+1. **Debug map (Phase 3):** read-only canvas of the grid with robots colored by state, fed by the Fleet State
+   snapshot over WebSocket. Purpose: see simulator/liveness behaviour while building it.
+2. **Operator console (Phase 6):**
+   - **Map:** robots, shelves, chargers, zones, planned path of the selected robot; zoom/pan; filter by state/zone.
+   - **Robot detail panel:** pose, battery, state, current task, epoch, `last_seen`, fault history (from `events`).
+   - **Operator commands:** pause / resume, send to charger, go to cell, set MAINTENANCE / return to service,
+     drain zone (no new tasks in zone).
+   - **Task management:** list/filter tasks, create by clicking pickup → dropoff on the map, cancel, view attempts.
+   - **Chaos panel:** trigger scenario actions (§7.5) from buttons.
+   - **KPIs:** robots by state, tasks/min, avg task latency (created→completed), p95 assignment latency, utilization,
+     reassignments, offline detections, messages/s, shed rate.
+   - Optional: incident replay from the `events` table.
+- **Position is never set by the UI.** Position is robot-reported telemetry only; the operator issues *intents*
+  (go to cell, charge) that flow API → `operator_commands` table → scheduler → MQTT `cmd`, with the same epoch
+  fencing as task assignments. Every operator action is written to `events` (audit).
+- Grafana remains for time-series + alerts; the console is for live operation.
 
 ## 8. Persistence / data model and transaction boundaries
 
@@ -220,7 +233,8 @@ Scenario YAML: `at: 30s, action: partition, target: robots[0:100], duration: 20s
 | `tasks` | `id, kind, pickup, dropoff, priority, status, attempt, created_at, completed_at` | Index `(status, priority, created_at)` |
 | `assignments` | `id, task_id, robot_id, epoch, status, assigned_at, expires_at, ended_reason` | Partial unique index: one active per task, one active per robot |
 | `robot_snapshots` | `robot_id, ts, pose, battery, state` | Every 30 s per robot (≈ 33 rows/s at 1k), retention 7 days |
-| `events` | `ts, kind, robot_id, task_id, payload` | Audit trail of FSM transitions |
+| `events` | `ts, kind, robot_id, task_id, payload` | Audit trail of FSM transitions and operator actions |
+| `operator_commands` | `id, robot_id, kind, args, status, created_by, created_at, applied_at` | Intents from the console; consumed by the scheduler |
 
 Raw telemetry is not persisted (≈ 1,000 msg/s at 1k robots, 10,000 at 10k): aggregates go to Prometheus, snapshots
 to Postgres. Partial unique indexes are the hard guarantee for invariant "no double assignment".
@@ -325,6 +339,7 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | PROPOSED |
 | D-09 | Tooling: uv, ruff, mypy (strict on domain), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | PROPOSED |
 | D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | PROPOSED |
+| D-12 | Operator UI in two steps: early read-only debug map (Phase 3), full operator console (Phase 6); UI sends intents, never sets position | Dashboard only in Phase 6; UI writes robot state directly | Visual feedback speeds learning/debugging; intents keep robot-reported truth and epoch fencing intact | ACCEPTED |
 | D-11 | Libraries: aiomqtt, asyncpg/SQLAlchemy 2 async, Alembic, pydantic v2, prometheus-client, structlog | — | Versions to be pinned after verification in P1-01 | PROPOSED |
 
 ## 14. Problems and risks
