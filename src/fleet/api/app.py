@@ -11,17 +11,24 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from fleet.api.hub import SnapshotHub
+from fleet.api.tasks import router as tasks_router
 from fleet.config import Settings, get_settings
 from fleet.domain.grid import generate
 from fleet.observability.logging import configure_logging
 from fleet.observability.metrics import start_metrics_server
+from fleet.storage.db import make_engine
+from fleet.storage.repo import Repo
 
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(s: Settings, hub: SnapshotHub | None = None, start_hub: bool = True) -> FastAPI:
+def create_app(
+    s: Settings, hub: SnapshotHub | None = None, start_hub: bool = True, repo: Repo | None = None
+) -> FastAPI:
     hub = hub or SnapshotHub(f"http://127.0.0.1:{s.fleet_state_http_port}")
     wh = generate(s.map_width, s.map_height)
+    engine = None if repo is not None else make_engine(s.pg_dsn)
+    repo = repo or Repo(engine)  # type: ignore[arg-type]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -29,9 +36,12 @@ def create_app(s: Settings, hub: SnapshotHub | None = None, start_hub: bool = Tr
             hub.start()
         yield
         await hub.stop()
+        if engine is not None:
+            await engine.dispose()
 
     app = FastAPI(title="fleet-api", lifespan=lifespan)
-    app.state.hub, app.state.settings = hub, s
+    app.state.hub, app.state.settings, app.state.repo, app.state.warehouse = hub, s, repo, wh
+    app.include_router(tasks_router)
 
     @app.get("/api/map")
     def get_map() -> dict[str, Any]:

@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-01
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-02
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 18 |
+| ✅ Done | 19 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 19 |
-| Completion (tasks) | 49% |
+| ⬜ Not started | 18 |
+| Completion (tasks) | 51% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 58 h |
-| Actual effort spent | 14 h |
-| Remaining estimate | 98 h |
-| Completion (effort) | 37% |
+| Estimated effort (done tasks) | 61 h |
+| Actual effort spent | 15 h |
+| Remaining estimate | 95 h |
+| Completion (effort) | 39% |
 
 ```
-Overall  [███████░░░░░░░░░░░░░]  37%  (18/37 tasks, 58/156 h)
+Overall  [████████░░░░░░░░░░░░]  39%  (19/37 tasks, 61/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [███████░░░░░░░░░░░░░]  37%  (1
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
+| 4 | Scheduler & reassignment | 6 | 1 | 0 | 0 | 0 | 5 | 26 | 1 | 12% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **18** | **0** | **0** | **0** | **19** | **156** | **14** | **37%** |
+| **Total** | | **37** | **19** | **0** | **0** | **0** | **18** | **156** | **15** | **39%** |
 
 ### Task tracker
 
@@ -71,7 +71,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-03 | Stuck-robot watchdog + fault events | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | stuck scan O(n busy) |
 | P3-04 | DB schema + migrations + repositories | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | fencing = (robot_id, epoch), D-07a |
 | P3-05 | Read-only debug map (WebSocket + canvas) | ✅ | 3 | 2 | 2026-11-30 | 2026-11-30 | API on :18000 (8000 busy) |
-| P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
+| P4-01 | Task API (create/list/cancel) | ✅ | 3 | 1 | 2026-11-30 | 2026-11-30 | cancel → abort via scheduler |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
 | P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ⬜ | 4 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-01 | → ✅ | cancel → abort via scheduler |
 | 2026-11-30 | P3-05 | → ✅ | API on :18000 (8000 busy) |
 | 2026-11-30 | P3-04 | → ✅ | fencing = (robot_id, epoch), D-07a |
 | 2026-11-30 | P3-03 | → ✅ | stuck scan O(n busy) |
@@ -324,8 +325,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P3-04
 - **Acceptance criteria:** OpenAPI documented; validation errors return 422.
 - **Test cases:** API tests with httpx.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/integration/test_task_api.py` → passed: single + bulk create (201), shelf cell → 422 "not a free cell", negative coord → 422, generate 50 → stats {PENDING: 54}, filter/limit, 404, cancel of an ASSIGNED task returns aborting_robot and queues an abort operator command carrying the lease epoch, 2nd cancel → 409; OpenAPI lists /api/tasks.
 
 ### P4-02 — Scheduler v1 (greedy)
 - **Objective:** Tick loop, candidate filtering (IDLE, battery > 30%, not SUSPECT), distance + battery scoring, auto-charge.

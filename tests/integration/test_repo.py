@@ -1,37 +1,22 @@
 """Repository + schema invariants against real Postgres (P3-04)."""
 
 import asyncio
-import uuid
 from collections.abc import AsyncIterator
 
 import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
-from fleet.storage.db import make_engine
 from fleet.storage.repo import NewTask, Repo
-from fleet.storage.schema import assignments, metadata
+from fleet.storage.schema import assignments
 
-DSN = "postgresql+asyncpg://fleet:fleet@127.0.0.1:15432/fleet"
+from .pgfixture import private_repo
 
 
 @pytest.fixture
 async def repo() -> AsyncIterator[Repo]:
-    """Fresh schema per test in a private Postgres schema, so tests never touch each other's rows."""
-    schema = f"t_{uuid.uuid4().hex[:8]}"
-    eng = make_engine(DSN)
-    async with eng.begin() as c:
-        await c.execute(sa.text(f"create schema {schema}"))
-    eng2 = make_engine(DSN).execution_options(schema_translate_map={None: schema})
-    async with eng2.begin() as c:
-        await c.run_sync(metadata.create_all)
-    r = Repo(eng2)
-    await r.ensure_robots([f"r{i}" for i in range(5)])
-    yield r
-    await eng2.dispose()
-    async with eng.begin() as c:
-        await c.execute(sa.text(f"drop schema {schema} cascade"))
-    await eng.dispose()
+    async with private_repo([f"r{i}" for i in range(5)]) as r:
+        yield r
 
 
 async def test_task_lifecycle(repo: Repo) -> None:
