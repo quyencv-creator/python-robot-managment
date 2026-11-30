@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import multiprocessing as mp
+import os
 import random
 import resource
 import signal
@@ -82,15 +83,23 @@ async def run_shard(cfg: SimConfig, stop: asyncio.Event | None = None) -> list[R
     return runners
 
 
-def _proc_main(cfg: SimConfig) -> None:
+def _proc_main(cfg: SimConfig, parent_pid: int) -> None:
     configure_logging("sim", json=True)
     stop = asyncio.Event()
+
+    async def orphan_watch() -> None:
+        # if the parent dies without cleaning up (SIGKILL), shards must not live on as duplicate robots (PS-15)
+        while os.getppid() == parent_pid:  # noqa: ASYNC110 — polling the OS, no event to wait on
+            await asyncio.sleep(1)
+        stop.set()
 
     async def main() -> None:
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGINT, signal.SIGTERM):
             loop.add_signal_handler(sig, stop.set)
+        watch = asyncio.create_task(orphan_watch())
         await run_shard(cfg, stop)
+        watch.cancel()
 
     asyncio.run(main())
 
@@ -109,12 +118,16 @@ def main(argv: list[str] | None = None) -> None:
     shards = [ids[k::n] for k in range(n)]
     cfgs = [SimConfig(ids=sh, seed=a.seed, host=a.host, port=a.port) for sh in shards if len(sh)]
     ctx = mp.get_context("spawn")
-    procs = [ctx.Process(target=_proc_main, args=(c,), name=f"sim-{k}") for k, c in enumerate(cfgs)]
+    procs = [ctx.Process(target=_proc_main, args=(c, os.getpid()), name=f"sim-{k}") for k, c in enumerate(cfgs)]
+
+    def shutdown(signum: int, _frame: object) -> None:
+        for pr in procs:
+            if pr.is_alive():
+                pr.terminate()  # SIGTERM → shard sets stop and closes its robots
+
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
     for pr in procs:
         pr.start()
-    try:
-        for pr in procs:
-            pr.join()
-    except KeyboardInterrupt:
-        for pr in procs:
-            pr.join()
+    for pr in procs:
+        pr.join()

@@ -107,3 +107,22 @@ def test_heap_stays_bounded_by_live_deadlines() -> None:
             reg.apply(tel(t + 1, rid=f"r{k}"), float(t))
         reg.check(float(t))
     assert len(reg._heap) <= 10 * 4  # ~suspect_after/interval entries per robot
+
+
+def test_service_survives_event_queue_overflow() -> None:
+    import asyncio
+
+    from fleet.config import Settings
+    from fleet.fleet_state.service import FleetStateService
+    from fleet.observability import metrics as m
+
+    async def go() -> None:
+        svc = FleetStateService(Settings())
+        svc.events_out = asyncio.Queue(maxsize=2)
+        before = m.ROBOT_EVENTS_DROPPED._value.get()
+        for i in range(5):
+            svc.on_message(f"fleet/r{i}/telemetry", tel(1, rid=f"r{i}").encode(), 0.0)
+        assert svc.events_out.qsize() == 2
+        assert m.ROBOT_EVENTS_DROPPED._value.get() - before == 3
+
+    asyncio.run(go())

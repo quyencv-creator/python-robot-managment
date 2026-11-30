@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-05
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-01
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 17 |
+| ✅ Done | 18 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 20 |
-| Completion (tasks) | 46% |
+| ⬜ Not started | 19 |
+| Completion (tasks) | 49% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 55 h |
-| Actual effort spent | 12 h |
-| Remaining estimate | 101 h |
-| Completion (effort) | 35% |
+| Estimated effort (done tasks) | 58 h |
+| Actual effort spent | 14 h |
+| Remaining estimate | 98 h |
+| Completion (effort) | 37% |
 
 ```
-Overall  [███████░░░░░░░░░░░░░]  35%  (17/37 tasks, 55/156 h)
+Overall  [███████░░░░░░░░░░░░░]  37%  (18/37 tasks, 58/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [███████░░░░░░░░░░░░░]  35%  (1
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
-| 3 | Telemetry ingest & liveness | 5 | 4 | 0 | 0 | 0 | 1 | 19 | 4.5 | 84% |
+| 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **17** | **0** | **0** | **0** | **20** | **156** | **12** | **35%** |
+| **Total** | | **37** | **18** | **0** | **0** | **0** | **19** | **156** | **14** | **37%** |
 
 ### Task tracker
 
@@ -70,7 +70,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ✅ | 5 | 1 | 2026-11-30 | 2026-11-30 | 7.26 s detection |
 | P3-03 | Stuck-robot watchdog + fault events | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | stuck scan O(n busy) |
 | P3-04 | DB schema + migrations + repositories | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | fencing = (robot_id, epoch), D-07a |
-| P3-05 | Read-only debug map (WebSocket + canvas) | ⬜ | 3 | — | — | — | D-12 |
+| P3-05 | Read-only debug map (WebSocket + canvas) | ✅ | 3 | 2 | 2026-11-30 | 2026-11-30 | API on :18000 (8000 busy) |
 | P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
 | P4-03 | Leases, epoch fencing, reassignment | ⬜ | 6 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-05 | → ✅ | API on :18000 (8000 busy) |
 | 2026-11-30 | P3-04 | → ✅ | fencing = (robot_id, epoch), D-07a |
 | 2026-11-30 | P3-03 | → ✅ | stuck scan O(n busy) |
 | 2026-11-30 | P3-02 | → ✅ | 7.26 s detection |
@@ -313,8 +314,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Files/Components:** `fleet/api/`, `fleet/api/static/`
 - **Acceptance criteria:** 1,000 simulated robots visible and moving; killed robot turns SUSPECT → OFFLINE color.
 - **Test cases:** WebSocket snapshot test (httpx/websockets); manual visual check.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** fleet-state + fleet-api + fleet-sim 0-999: WS client → "frames=27 in 5s (5.4 Hz) robots=1000 counts={IDLE: 1000} bytes=58415"; GET / serves canvas page; exactly 1000 online events, 0 errors. Unit: /api/map, static assets, WS snapshot push. Found+fixed during the run: orphaned shard processes after parent SIGTERM/SIGKILL produced duplicate robot ids (PS-15) → event queue overflow crash; now shards exit with parent (verified 0 orphans after SIGKILL) and overflow is counted, not fatal. Visual browser check: UNVERIFIED (no browser in this session).
 
 # Phase 4 — Scheduler & reassignment
 

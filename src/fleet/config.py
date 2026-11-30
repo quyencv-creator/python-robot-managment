@@ -36,9 +36,13 @@ class Settings(BaseSettings):
     max_assign_per_tick: int = 500
     scheduler_strategy: str = "greedy"  # greedy | matching
 
+    # Warehouse (all services must agree; simulator uses the same generator)
+    map_width: int = 200
+    map_height: int = 100
+
     # Ports
-    fleet_state_http_port: int = 8101
-    api_port: int = 8000
+    fleet_state_http_port: int = 18101
+    api_port: int = 18000
     metrics_port_base: int = 9101
 
     log_level: str = "INFO"

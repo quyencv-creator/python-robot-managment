@@ -30,7 +30,11 @@ class FleetStateService:
         for e in events:
             m.ROBOT_EVENTS.labels(e.kind.value).inc()
             log.info("robot_event", kind=e.kind.value, robot_id=e.robot_id, task_id=e.task_id, info=e.info)
-            self.events_out.put_nowait(e)  # bounded; events are never shed silently — QueueFull surfaces
+            try:
+                self.events_out.put_nowait(e)
+            except asyncio.QueueFull:
+                m.ROBOT_EVENTS_DROPPED.inc()  # alertable; never crash the ingest loop
+                log.error("event_queue_full", kind=e.kind.value, robot_id=e.robot_id)
 
     def on_message(self, topic: str, payload: bytes, now: float) -> None:
         if topic.endswith("/telemetry"):
@@ -60,8 +64,12 @@ class FleetStateService:
                     pub = asyncio.create_task(self._publish_events(c))
                     self.ready.set()
                     try:
+                        n = 0
                         async for msg in c.messages:
                             self.on_message(str(msg.topic), msg.payload, time.monotonic())
+                            n += 1
+                            if n % 200 == 0:
+                                await asyncio.sleep(0)  # a backlog never yields on its own: let publishers run
                     finally:
                         pub.cancel()
             except aiomqtt.MqttError as e:

@@ -13,6 +13,7 @@ OFFLINE_DETECTION = Histogram(
     "fleet_offline_detection_seconds", "last_seen to OFFLINE verdict", buckets=(1, 2, 5, 8, 10, 12, 15, 30)
 )
 ROBOT_EVENTS = Counter("fleet_robot_events_total", "Robot events emitted", ["kind"])
+ROBOT_EVENTS_DROPPED = Counter("fleet_robot_events_dropped_total", "Events dropped: outbound queue full")
 ASSIGN_LATENCY = Histogram("sched_assign_latency_seconds", "Task created to assigned")
 REASSIGNMENTS = Counter("sched_reassignments_total", "Task reassignments", ["reason"])
 TASKS = Counter("tasks_total", "Task terminal transitions", ["status"])

@@ -367,6 +367,7 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | PS-11 | Liveness scan O(n) at 10k | Min-heap / timing wheel | — | P5-03 bench |
 | PS-12 | Cost grows linearly with telemetry | Snapshot not raw persistence, adaptive rate (idle robots 0.2 Hz) | — | P5-03 |
 | PS-13 | Simulator itself becomes bottleneck (GIL) | Shard robots across processes | — | P2-04, P5-03 |
+| PS-15 | Two processes claim the same robot id (misconfigured sim / cloned robot) → session flapping floods `online/new_session` events (seen in P3-05 run: 12.6k events, queue overflow crash) | Ingest yields every 200 msgs so publishers drain; overflow counted (`fleet_robot_events_dropped_total`), never crashes; per-robot credentials + ACL make duplicates impossible in prod | Until P6-03, duplicates only show as flapping | P3-05 run, P6-03 |
 | PS-14 | Non-reproducible chaos bugs | Seeded scenarios, event log | — | P5-01 |
 
 ## 15. Open questions (resolved at Phase 0 gate, 2026-11-30)
