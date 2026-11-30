@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-04
+**Last updated:** 2026-11-30 · **Current phase:** Phase 3 · **Next task:** P3-05
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 16 |
+| ✅ Done | 17 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 21 |
-| Completion (tasks) | 43% |
+| ⬜ Not started | 20 |
+| Completion (tasks) | 46% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 51 h |
-| Actual effort spent | 10.5 h |
-| Remaining estimate | 105 h |
-| Completion (effort) | 33% |
+| Estimated effort (done tasks) | 55 h |
+| Actual effort spent | 12 h |
+| Remaining estimate | 101 h |
+| Completion (effort) | 35% |
 
 ```
-Overall  [███████░░░░░░░░░░░░░]  33%  (16/37 tasks, 51/156 h)
+Overall  [███████░░░░░░░░░░░░░]  35%  (17/37 tasks, 55/156 h)
 ```
 
 ### By phase
@@ -40,12 +40,12 @@ Overall  [███████░░░░░░░░░░░░░]  33%  (1
 | 0 | Requirements, architecture, risks | 5 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 100% |
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
-| 3 | Telemetry ingest & liveness | 5 | 3 | 0 | 0 | 0 | 2 | 19 | 3 | 63% |
+| 3 | Telemetry ingest & liveness | 5 | 4 | 0 | 0 | 0 | 1 | 19 | 4.5 | 84% |
 | 4 | Scheduler & reassignment | 6 | 0 | 0 | 0 | 0 | 6 | 26 | 0 | 0% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **16** | **0** | **0** | **0** | **21** | **156** | **10.5** | **33%** |
+| **Total** | | **37** | **17** | **0** | **0** | **0** | **20** | **156** | **12** | **35%** |
 
 ### Task tracker
 
@@ -69,7 +69,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P3-01 | Fleet State ingest + registry (seq, dedupe) | ✅ | 5 | 1.5 | 2026-11-30 | 2026-11-30 | single ingest worker; shared-sub ready |
 | P3-02 | Liveness monitor (SUSPECT/OFFLINE, Last-Will, heap) | ✅ | 5 | 1 | 2026-11-30 | 2026-11-30 | 7.26 s detection |
 | P3-03 | Stuck-robot watchdog + fault events | ✅ | 2 | 0.5 | 2026-11-30 | 2026-11-30 | stuck scan O(n busy) |
-| P3-04 | DB schema + migrations + repositories | ⬜ | 4 | — | — | — | |
+| P3-04 | DB schema + migrations + repositories | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | fencing = (robot_id, epoch), D-07a |
 | P3-05 | Read-only debug map (WebSocket + canvas) | ⬜ | 3 | — | — | — | D-12 |
 | P4-01 | Task API (create/list/cancel) | ⬜ | 3 | — | — | — | |
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ⬜ | 6 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P3-04 | → ✅ | fencing = (robot_id, epoch), D-07a |
 | 2026-11-30 | P3-03 | → ✅ | stuck scan O(n busy) |
 | 2026-11-30 | P3-02 | → ✅ | 7.26 s detection |
 | 2026-11-30 | P3-01 | → ✅ | single ingest worker; shared-sub ready |
@@ -303,8 +304,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P1-02
 - **Acceptance criteria:** Inserting two active assignments for one task or one robot fails with constraint error.
 - **Test cases:** integration tests against Postgres.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `alembic upgrade head` created 6 tables; pg_indexes shows `ux_assign_task_active … WHERE active` and `ux_assign_robot_active … WHERE active`. `pytest tests/integration/test_repo.py` → 7 passed: lifecycle with CAS; direct INSERT of 2nd active lease → IntegrityError; 5 concurrent assigns of one task → exactly 1 wins; requeue → FAILED after max_attempts; stale (robot,epoch) release ignored; unacked lease not renewed; cancel audited.
 
 ### P3-05 — Read-only debug map
 - **Objective:** Minimal FastAPI page + WebSocket pushing Fleet State snapshot (≤ 5 Hz); canvas grid with robots colored by state (ARCHITECTURE §7.7 step 1).

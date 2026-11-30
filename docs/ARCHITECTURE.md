@@ -340,6 +340,7 @@ in `events`. Robots are never trusted for identity beyond their credentials.
 | D-05 | 1 Hz heartbeat, SUSPECT 3 s, OFFLINE 10 s | Faster heartbeat | Detection < 10 s within cost budget; tunable | ACCEPTED |
 | D-06 | JSON payloads in v1 | msgpack/protobuf | Debuggable; switch only if P5-03 shows bandwidth bottleneck | ACCEPTED |
 | D-07 | Lease + epoch fencing for assignments | Plain status flag | Prevents split-brain double execution after partitions | ACCEPTED |
+| D-07a | Fencing token is **(robot_id, epoch)**; epoch is a per-robot counter in `robots.epoch` bumped on each assignment | Global epoch sequence | Found in P3-04 test: per-robot epochs collide across robots, so release/complete must match both | ACCEPTED |
 | D-08 | Toxiproxy for network chaos | tc/netem | Works in Docker on WSL without kernel privileges, API-driven | ACCEPTED |
 | D-09 | Tooling: uv, ruff, mypy (strict), pytest + pytest-asyncio, import-linter | poetry, pip | Fast, modern | ACCEPTED |
 | D-10 | Dashboard: FastAPI + vanilla JS canvas + Grafana | React SPA, Streamlit | Minimal frontend so focus stays on Python | ACCEPTED |
