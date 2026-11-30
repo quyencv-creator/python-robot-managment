@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from fleet.api.hub import SnapshotHub
+from fleet.api.robots import router as robots_router
 from fleet.api.tasks import router as tasks_router
 from fleet.config import Settings, get_settings
 from fleet.domain.grid import generate
@@ -42,6 +43,7 @@ def create_app(
     app = FastAPI(title="fleet-api", lifespan=lifespan)
     app.state.hub, app.state.settings, app.state.repo, app.state.warehouse = hub, s, repo, wh
     app.include_router(tasks_router)
+    app.include_router(robots_router)
 
     @app.get("/api/map")
     def get_map() -> dict[str, Any]:

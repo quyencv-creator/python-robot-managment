@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-06
+**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-01
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 23 |
+| ✅ Done | 24 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 14 |
-| Completion (tasks) | 62% |
+| ⬜ Not started | 13 |
+| Completion (tasks) | 65% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 80 h |
-| Actual effort spent | 21.5 h |
-| Remaining estimate | 76 h |
-| Completion (effort) | 51% |
+| Estimated effort (done tasks) | 84 h |
+| Actual effort spent | 23 h |
+| Remaining estimate | 72 h |
+| Completion (effort) | 54% |
 
 ```
-Overall  [██████████░░░░░░░░░░]  51%  (23/37 tasks, 80/156 h)
+Overall  [███████████░░░░░░░░░]  54%  (24/37 tasks, 84/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [██████████░░░░░░░░░░]  51%  (2
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 5 | 0 | 0 | 0 | 1 | 26 | 7.5 | 85% |
+| 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **23** | **0** | **0** | **0** | **14** | **156** | **21.5** | **51%** |
+| **Total** | | **37** | **24** | **0** | **0** | **0** | **13** | **156** | **23** | **54%** |
 
 ### Task tracker
 
@@ -76,7 +76,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-03 | Leases, epoch fencing, reassignment | ✅ | 6 | 1 | 2026-11-30 | 2026-11-30 | fencing verified over MQTT |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | matching default (D-16) |
 | P4-05 | Scheduler leader election + failover | ✅ | 3 | 1.5 | 2026-11-30 | 2026-11-30 | takeover 0.93 s |
-| P4-06 | Operator command API (intents, fenced, audited) | ⬜ | 4 | — | — | — | D-12 |
+| P4-06 | Operator command API (intents, fenced, audited) | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | intents only, no position writes |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
 | P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-06 | → ✅ | intents only, no position writes |
 | 2026-11-30 | P4-05 | → ✅ | takeover 0.93 s |
 | 2026-11-30 | P4-04 | → ✅ | matching default (D-16) |
 | 2026-11-30 | P4-03 | → ✅ | fencing verified over MQTT |
@@ -369,8 +370,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-03
 - **Acceptance criteria:** Commands to OFFLINE robots are rejected; go-to-cell on a BUSY robot requires explicit task cancel/reassign; every command has an audit event. No endpoint can set robot position.
 - **Test cases:** API + integration tests per command; stale-epoch rejection.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/integration/test_operator_api.py` → 2 passed. API: unknown robot 404, OFFLINE 409, goto/maintenance on BUSY 409 (cancel first), missing/shelf target 422, unknown kind 422, PUT/PATCH /api/robots/{id} → 405 (no way to set position/state), audit event operator_goto with actor. Scheduler: GOTO/PAUSE sent with DB epoch, paused flag set, ack → ACKED / REJECTED, paused robot gets no task. Over MQTT: goto delivered, robot reached the station, command ACKED; pause reached the robot. Bug fixed: command for a robot not yet registered hit FK error → API registers it first. Full suite: 91 passed (171 s); ruff/mypy/import-linter clean.
 
 # Phase 5 — Chaos, overload & scale
 
