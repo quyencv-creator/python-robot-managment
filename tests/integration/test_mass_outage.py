@@ -57,12 +57,12 @@ async def test_broker_restart_no_reassignment(capsys) -> None:  # type: ignore[n
         await asyncio.sleep(3)
         await st.repo.create_tasks(jobs(30))
         await asyncio.sleep(8)
-        subprocess.run(["docker", "stop", "-t", "0", "fleet-mosquitto-1"], check=True, capture_output=True)
+        await asyncio.to_thread(subprocess.run, ["docker", "stop", "-t", "0", "fleet-mosquitto-1"], check=True)
         await asyncio.sleep(20)
         import time as _t
 
         heal_wall = _t.time()
-        subprocess.run(["docker", "start", "fleet-mosquitto-1"], check=True, capture_output=True)
+        await asyncio.to_thread(subprocess.run, ["docker", "start", "fleet-mosquitto-1"], check=True)
         took = await st.wait_tasks_done(30, 240)
         kinds, bad, spread = await outage_report(st, heal_wall)
         with capsys.disabled():
