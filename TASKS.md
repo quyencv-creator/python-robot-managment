@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-05
+**Last updated:** 2026-11-30 · **Current phase:** Phase 4 · **Next task:** P4-06
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 22 |
+| ✅ Done | 23 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 15 |
-| Completion (tasks) | 59% |
+| ⬜ Not started | 14 |
+| Completion (tasks) | 62% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 77 h |
-| Actual effort spent | 20 h |
-| Remaining estimate | 79 h |
-| Completion (effort) | 49% |
+| Estimated effort (done tasks) | 80 h |
+| Actual effort spent | 21.5 h |
+| Remaining estimate | 76 h |
+| Completion (effort) | 51% |
 
 ```
-Overall  [██████████░░░░░░░░░░]  49%  (22/37 tasks, 77/156 h)
+Overall  [██████████░░░░░░░░░░]  51%  (23/37 tasks, 80/156 h)
 ```
 
 ### By phase
@@ -41,11 +41,11 @@ Overall  [██████████░░░░░░░░░░]  49%  (2
 | 1 | Foundation & tooling | 4 | 4 | 0 | 0 | 0 | 0 | 10 | 3 | 100% |
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
-| 4 | Scheduler & reassignment | 6 | 4 | 0 | 0 | 0 | 2 | 26 | 6 | 73% |
+| 4 | Scheduler & reassignment | 6 | 5 | 0 | 0 | 0 | 1 | 26 | 7.5 | 85% |
 | 5 | Chaos, overload & scale | 5 | 0 | 0 | 0 | 0 | 5 | 24 | 0 | 0% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **22** | **0** | **0** | **0** | **15** | **156** | **20** | **49%** |
+| **Total** | | **37** | **23** | **0** | **0** | **0** | **14** | **156** | **21.5** | **51%** |
 
 ### Task tracker
 
@@ -75,7 +75,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-02 | Scheduler v1: greedy scoring, battery/charging | ✅ | 6 | 3 | 2026-11-30 | 2026-11-30 | 1k robots × 5k tasks in 339 s |
 | P4-03 | Leases, epoch fencing, reassignment | ✅ | 6 | 1 | 2026-11-30 | 2026-11-30 | fencing verified over MQTT |
 | P4-04 | Scheduler v2: batch min-cost matching + comparison | ✅ | 4 | 1 | 2026-11-30 | 2026-11-30 | matching default (D-16) |
-| P4-05 | Scheduler leader election + failover | ⬜ | 3 | — | — | — | |
+| P4-05 | Scheduler leader election + failover | ✅ | 3 | 1.5 | 2026-11-30 | 2026-11-30 | takeover 0.93 s |
 | P4-06 | Operator command API (intents, fenced, audited) | ⬜ | 4 | — | — | — | D-12 |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ⬜ | 5 | — | — | — | |
 | P5-02 | Backpressure & telemetry shedding | ⬜ | 4 | — | — | — | |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P4-05 | → ✅ | takeover 0.93 s |
 | 2026-11-30 | P4-04 | → ✅ | matching default (D-16) |
 | 2026-11-30 | P4-03 | → ✅ | fencing verified over MQTT |
 | 2026-11-30 | P4-02 | → ✅ | 1k robots × 5k tasks in 339 s |
@@ -360,8 +361,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-03
 - **Acceptance criteria:** Kill leader → standby assigns within 5 s; never two leaders (PS-06).
 - **Test cases:** integration with two scheduler processes.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `pytest tests/integration/test_leader_failover.py` → "standby took over in 0.93s; 40 tasks done 41.4s after; max simultaneous leaders=1 over 895 samples"; all 40 COMPLETED. Bug found+fixed: lock connection was returned to the pool still holding the session advisory lock → standby never took over; now invalidated on leadership loss. Killing the leader DB session from Postgres (pg_terminate_backend): UNVERIFIED (covered by the 1 s _hold probe, not tested).
 
 ### P4-06 — Operator command API
 - **Objective:** Endpoints for pause/resume, send to charger, go to cell, maintenance/return to service, drain zone; stored in `operator_commands`, executed by scheduler with epoch fencing; audited in `events` (ARCHITECTURE §7.7, §8).
