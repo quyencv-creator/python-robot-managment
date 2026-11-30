@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 import aiomqtt
@@ -12,26 +13,31 @@ from fastapi import FastAPI, HTTPException
 from fleet.config import Settings, get_settings
 from fleet.fleet_state.registry import Registry, Thresholds
 from fleet.messaging import topics
-from fleet.messaging.schemas import FleetEvent, Status, Telemetry
+from fleet.messaging.schemas import EventKind, FleetEvent, Status, Telemetry
 from fleet.observability import metrics as m
 from fleet.observability.logging import configure_logging, get_logger
+from fleet.storage.db import make_engine
+from fleet.storage.repo import Repo
 
 log = get_logger("fleet_state")
 
 
 class FleetStateService:
-    def __init__(self, s: Settings) -> None:
-        self.s = s
+    def __init__(self, s: Settings, repo: Repo | None = None) -> None:
+        self.s, self.repo = s, repo
         self.registry = Registry(
             Thresholds(s.suspect_after_s, s.offline_after_s, s.stuck_after_s, degraded_ratio=s.degraded_silent_ratio)
         )
         self.events_out: asyncio.Queue[FleetEvent] = asyncio.Queue(maxsize=10_000)
         self.ready = asyncio.Event()
+        self.ingest_depth = 0
 
     def _emit(self, events: list[FleetEvent]) -> None:
         for e in events:
             m.ROBOT_EVENTS.labels(e.kind.value).inc()
-            log.info("robot_event", kind=e.kind.value, robot_id=e.robot_id, task_id=e.task_id, info=e.info)
+            # per-robot online/suspect lines would cost more than ingest itself at 10k robots: debug only
+            lvl = log.debug if e.kind in (EventKind.ONLINE, EventKind.SUSPECT) else log.info
+            lvl("robot_event", kind=e.kind.value, robot_id=e.robot_id, task_id=e.task_id, info=e.info)
             try:
                 self.events_out.put_nowait(e)
             except asyncio.QueueFull:
@@ -76,7 +82,7 @@ class FleetStateService:
                     self.s.mqtt_host,
                     self.s.mqtt_port,
                     identifier="fleet-state",
-                    protocol=aiomqtt.ProtocolVersion.V5,
+                    # MQTT 3.1.1 on purpose: paho's v5 property decoding cost ~5x per message (P5-03 profile, D-21)
                     max_queued_incoming_messages=self.s.ingest_queue_max,  # hard bound on memory
                 ) as c:
                     await c.subscribe(topics.shared("ingest", topics.TELEMETRY_ALL), qos=0)
@@ -88,7 +94,8 @@ class FleetStateService:
                         async for msg in c.messages:
                             now = time.monotonic()
                             topic = str(msg.topic)
-                            if self.admit(topic, len(c.messages), now):
+                            self.ingest_depth = len(c.messages)
+                            if self.admit(topic, self.ingest_depth, now):
                                 self.on_message(topic, msg.payload, now)
                             n += 1
                             if n % 200 == 0:
@@ -109,10 +116,41 @@ class FleetStateService:
     async def run_liveness(self) -> None:
         while True:
             await asyncio.sleep(0.5)
+            if self.ingest_depth >= self.s.ingest_high_water:
+                # We are the slow party: silence we observe may be our own backlog. Judging now would turn our
+                # overload into SUSPECT/ONLINE storms that overload us further (metastable spiral seen in P5-03).
+                m.LIVENESS_HELD.inc()
+                continue
             self._emit(self.registry.check(time.monotonic()))
             m.ROBOTS_BY_STATE.clear()
             for k, v in self.registry.counts().items():
                 m.ROBOTS_BY_STATE.labels(k).set(v)
+
+    async def run_snapshots(self) -> None:
+        """Persist one row per robot every ``snapshot_every_s`` (ARCHITECTURE §8) — history at a fixed, cheap rate
+        instead of storing raw telemetry (PS-12)."""
+        if self.repo is None:
+            return
+        while True:
+            await asyncio.sleep(self.s.snapshot_every_s)
+            ts = datetime.now(UTC)
+            rows = [
+                {
+                    "robot_id": r.robot_id,
+                    "ts": ts,
+                    "x": r.x,
+                    "y": r.y,
+                    "battery": r.battery,
+                    "state": r.state.value,
+                    "liveness": r.liveness.value,
+                }
+                for r in self.registry.robots.values()
+            ]
+            try:
+                for i in range(0, len(rows), 2000):
+                    await self.repo.insert_snapshots(rows[i : i + 2000])
+            except Exception as e:
+                log.warning("snapshot_write_failed", error=str(e)[:200])
 
     def http_app(self) -> FastAPI:
         app = FastAPI(title="fleet-state")
@@ -160,12 +198,12 @@ class FleetStateService:
 
 
 async def serve(s: Settings) -> None:
-    svc = FleetStateService(s)
+    svc = FleetStateService(s, Repo(make_engine(s.pg_dsn, pool_size=2)) if s.persist_snapshots else None)
     m.start_metrics_server(s.metrics_port_base)
     server = uvicorn.Server(
         uvicorn.Config(svc.http_app(), host="0.0.0.0", port=s.fleet_state_http_port, log_level="warning")
     )
-    await asyncio.gather(svc.run_mqtt(), svc.run_liveness(), server.serve())
+    await asyncio.gather(svc.run_mqtt(), svc.run_liveness(), svc.run_snapshots(), server.serve())
 
 
 def main() -> None:

@@ -29,6 +29,7 @@ class RobotRecord:
     liveness: Liveness = Liveness.ONLINE
     progress_at: float = 0.0  # last time a BUSY robot moved (or was not BUSY)
     stuck: bool = False
+    hb: float = 1.0  # robot-announced heartbeat interval
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -100,7 +101,8 @@ class Registry:
             r.session_id, r.seq, r.ts, r.x, r.y = t.session_id, t.seq, t.ts, t.x, t.y
             r.battery, r.state, r.task_id, r.epoch, r.fault = t.battery, t.state, t.task_id, t.epoch, t.fault
             r.last_seen = now
-        heapq.heappush(self._heap, (now + self.th.suspect_after, r.robot_id, now))
+        r.hb = t.hb
+        heapq.heappush(self._heap, (now + self.suspect_after(r), r.robot_id, now))
         return ev
 
     def apply_status(self, s: Status, now: float) -> list[FleetEvent]:
@@ -123,7 +125,7 @@ class Registry:
             if r.liveness is Liveness.ONLINE:
                 r.liveness = Liveness.SUSPECT
                 ev.append(self._event(EventKind.SUSPECT, r, now))
-                heapq.heappush(self._heap, (seen + th.offline_after, rid, seen))
+                heapq.heappush(self._heap, (seen + self.offline_after(r), rid, seen))
             else:
                 r.liveness = Liveness.OFFLINE
                 ev.append(self._event(EventKind.OFFLINE, r, now, "silent"))
@@ -138,6 +140,13 @@ class Registry:
                 r.stuck = True
                 ev.append(self._event(EventKind.STUCK, r, now, f"no_progress_{th.stuck_after:.0f}s"))
         return ev
+
+    # Adaptive heartbeat (D-20): thresholds scale with the robot's announced interval, never below the defaults.
+    def suspect_after(self, r: RobotRecord) -> float:
+        return max(self.th.suspect_after, 3 * r.hb)
+
+    def offline_after(self, r: RobotRecord) -> float:
+        return max(self.th.offline_after, 6 * r.hb)
 
     def silent_ratio(self, now: float) -> tuple[float, int]:
         active = [r for r in self.robots.values() if now - r.last_seen < self.th.active_window]

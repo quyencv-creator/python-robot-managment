@@ -12,16 +12,16 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-03
+**Last updated:** 2026-11-30 · **Current phase:** Phase 5 (paused by user) · **Next task:** re-run P5-03 bench, run P5-05 suite
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
 | ✅ Done | 27 |
-| 🟨 Implemented, verifying | 0 |
+| 🟨 Implemented, verifying | 2 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 10 |
+| ⬜ Not started | 8 |
 | Completion (tasks) | 73% |
 | Estimated effort (total) | 156 h |
 | Estimated effort (done tasks) | 97 h |
@@ -42,10 +42,10 @@ Overall  [████████████░░░░░░░░]  62%  (2
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
-| 5 | Chaos, overload & scale | 5 | 3 | 0 | 0 | 0 | 2 | 24 | 7.5 | 54% |
+| 5 | Chaos, overload & scale | 5 | 3 | 2 | 0 | 0 | 0 | 24 | 7.5 | 54% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **27** | **0** | **0** | **0** | **10** | **156** | **30.5** | **62%** |
+| **Total** | | **37** | **27** | **2** | **0** | **0** | **8** | **156** | **30.5** | **62%** |
 
 ### Task tracker
 
@@ -79,9 +79,9 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P4-06 | Operator command API (intents, fenced, audited) | ✅ | 4 | 1.5 | 2026-11-30 | 2026-11-30 | intents only, no position writes |
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ✅ | 5 | 2.5 | 2026-11-30 | 2026-11-30 | 3 network zones |
 | P5-02 | Backpressure & telemetry shedding | ✅ | 4 | 2 | 2026-11-30 | 2026-11-30 | shed idle, never commands |
-| P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
+| P5-03 | Scale benchmark 1k/5k/10k + cost report | 🟨 | 6 | — | 2026-11-30 | — | fixes not yet re-measured |
 | P5-04 | Mass-outage DEGRADED mode + thundering herd test | ✅ | 4 | 3 | 2026-11-30 | 2026-11-30 | 0 reassignments on broker restart |
-| P5-05 | Chaos E2E test suite | ⬜ | 5 | — | — | — | |
+| P5-05 | Chaos E2E test suite | 🟨 | 5 | — | 2026-11-30 | — | written, not run |
 | P6-01 | Operator console: map, robot detail, commands, KPIs | ⬜ | 8 | — | — | — | D-12 |
 | P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
 | P6-03 | MQTT auth/ACL, API token, audit | ⬜ | 3 | — | — | — | |
@@ -97,6 +97,9 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P5-05 | ⬜ → 🟨 | suite written, not executed |
+| 2026-11-30 | P5-03 | 🟦 → 🟨 | load tests stopped by user before re-run |
+| 2026-11-30 | P5-03 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-04 | → ✅ | 0 reassignments on broker restart |
 | 2026-11-30 | P5-04 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-02 | → ✅ | shed idle, never commands |
@@ -402,8 +405,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-03, P5-02
 - **Acceptance criteria:** Table in `docs/ARCHITECTURE.md` §10.3 with real numbers; bottlenecks identified (PS-11, PS-12, PS-13).
 - **Test cases:** benchmark script.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** 🟨
+- **Evidence:** Partial (before fixes): bench 1k/5k/10k × idle hb 1 s/5 s — 1k@1s 983 msg/s, fleet-state 0.10 core; 5k@1s 4,797 processed + 313 shed; 10k@1s only 2,377 processed + 1,187 shed, lag p95 > 5 s, fleet-state 1.02 core (saturated); 10k@5s idle 1,981 msg/s, 0.22 core. Profile found: paho MQTT v5 property parsing ~5x cost/msg, and an overload spiral (slow ingest → false SUSPECT/ONLINE storm → 102k queue-full events). Fixes coded (MQTT 3.1.1, hold liveness while ingest is behind, debug-level online/suspect logs, adaptive heartbeat, 30 s snapshots) — re-benchmark UNVERIFIED (stopped by user).
 
 ### P5-04 — Mass outage handling
 - **Objective:** DEGRADED mode (> 50% silent → freeze reassignment); reconnect herd test.
@@ -418,8 +421,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P5-01..P5-04
 - **Acceptance criteria:** All pass; invariants checked after each: no task lost, no double ownership, every failed robot detected.
 - **Test cases:** the suite itself.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** 🟨
+- **Evidence:** tests/chaos/test_scenarios.py + invariants.py written (zone partition, crash 10%, stuck, faults, mixed shift; invariants: no lost task, no double ownership/completion, every injected failure detected). NOT RUN — UNVERIFIED (stopped by user).
 
 # Phase 6 — Dashboard, observability, security
 

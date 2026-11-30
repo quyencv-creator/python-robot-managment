@@ -138,6 +138,8 @@ class RobotBrain:
         if self.state not in (RobotState.FAULTED, RobotState.MAINTENANCE):
             out += self._advance(dt, now)
         hb = self.current_heartbeat()
+        if self._next_tel is not None and self._next_tel - now > hb:
+            self._next_tel = now  # just got work: switch to the fast rate immediately
         if self._next_tel is None or now >= self._next_tel - 1e-6:
             out.append(self.telemetry(now))
             # fixed-rate schedule (no drift from tick granularity); resync if we fell more than a beat behind

@@ -156,3 +156,16 @@ def test_degraded_not_triggered_for_tiny_fleet_or_minority() -> None:
     for i in range(12):
         reg2.apply(tel(2, rid=f"r{i}"), 3.5)
     assert EventKind.DEGRADED not in kinds(reg2.check(4))  # 8/20 = 40% silent
+
+
+def test_adaptive_heartbeat_scales_thresholds() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    idle = Telemetry(robot_id="r1", session_id="s", seq=1, ts=0, x=0, y=0, battery=50, state=RobotState.IDLE, hb=5)
+    reg.apply(idle, 0)
+    assert reg.check(14.9) == []  # 3x5 s
+    assert kinds(reg.check(15.1)) == [EventKind.SUSPECT]
+    assert reg.check(29.9) == []
+    assert kinds(reg.check(30.1)) == [EventKind.OFFLINE]  # 6x5 s
+    busy = idle.model_copy(update={"seq": 2, "hb": 1.0, "state": RobotState.BUSY, "task_id": "t"})
+    reg.apply(busy, 31)
+    assert kinds(reg.check(34.1)) == [EventKind.SUSPECT]  # back to the fast defaults once it has work

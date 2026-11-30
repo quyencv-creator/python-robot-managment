@@ -117,3 +117,12 @@ def test_pause_resume_and_goto() -> None:
     assert b.pos == Cell(0, 3)
     [bad] = b.handle(Command(robot_id="r1", kind=CommandKind.GOTO, epoch=0, target=(2, 1)), 4)
     assert bad.result is AckResult.REJECTED  # shelf cell
+
+
+def test_adaptive_heartbeat_idle_slow_busy_fast() -> None:
+    b = brain(idle_heartbeat_s=5)
+    tel = [m for m in run(b, 0, 10.05) if isinstance(m, Telemetry)]
+    assert [round(t.ts) for t in tel] == [0, 5, 10] and all(t.hb == 5 for t in tel)
+    b.handle(assign(), 10.1)
+    tel = [m for m in run(b, 10.1, 1.05) if isinstance(m, Telemetry)]
+    assert tel and tel[0].ts < 10.3 and tel[0].hb == 1.0

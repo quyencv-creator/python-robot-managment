@@ -76,9 +76,7 @@ class SchedulerService:
             await asyncio.sleep(1)
 
     async def _lead(self, lock_conn: AsyncConnection) -> None:
-        async with aiomqtt.Client(
-            self.s.mqtt_host, self.s.mqtt_port, identifier=self.name, protocol=aiomqtt.ProtocolVersion.V5
-        ) as client:
+        async with aiomqtt.Client(self.s.mqtt_host, self.s.mqtt_port, identifier=self.name) as client:
             self._client = client
             await client.subscribe(topics.ACK_ALL, qos=1)
             await client.subscribe(topics.EVENTS, qos=1)

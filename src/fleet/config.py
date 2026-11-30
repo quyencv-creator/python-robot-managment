@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     ingest_high_water: int = 2_000
     shed_keep_s: float = 2.0  # an idle robot is always heard at least this often, even when shedding
 
+    persist_snapshots: bool = True
+    snapshot_every_s: float = 30.0
+
     # API protection
     api_write_rps: float = 20.0
     api_write_burst: int = 40
