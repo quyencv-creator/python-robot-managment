@@ -12,25 +12,25 @@ the single source of truth for progress and is updated after every task.
 > **Update this section after every task status change.** Regenerate the tables with
 > `python3 ~/.claude/skills/project-kickoff/scripts/progress.py TASKS.md`, update the task row, and append to *Update log*.
 
-**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-04
+**Last updated:** 2026-11-30 · **Current phase:** Phase 5 · **Next task:** P5-03
 
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 26 |
+| ✅ Done | 27 |
 | 🟨 Implemented, verifying | 0 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 11 |
-| Completion (tasks) | 70% |
+| ⬜ Not started | 10 |
+| Completion (tasks) | 73% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 93 h |
-| Actual effort spent | 27.5 h |
-| Remaining estimate | 63 h |
-| Completion (effort) | 60% |
+| Estimated effort (done tasks) | 97 h |
+| Actual effort spent | 30.5 h |
+| Remaining estimate | 59 h |
+| Completion (effort) | 62% |
 
 ```
-Overall  [████████████░░░░░░░░]  60%  (26/37 tasks, 93/156 h)
+Overall  [████████████░░░░░░░░]  62%  (27/37 tasks, 97/156 h)
 ```
 
 ### By phase
@@ -42,10 +42,10 @@ Overall  [████████████░░░░░░░░]  60%  (2
 | 2 | Domain core & simulator | 4 | 4 | 0 | 0 | 0 | 0 | 18 | 4.5 | 100% |
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
-| 5 | Chaos, overload & scale | 5 | 2 | 0 | 0 | 0 | 3 | 24 | 4.5 | 38% |
+| 5 | Chaos, overload & scale | 5 | 3 | 0 | 0 | 0 | 2 | 24 | 7.5 | 54% |
 | 6 | Dashboard, observability, security | 5 | 0 | 0 | 0 | 0 | 5 | 22 | 0 | 0% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **26** | **0** | **0** | **0** | **11** | **156** | **27.5** | **60%** |
+| **Total** | | **37** | **27** | **0** | **0** | **0** | **10** | **156** | **30.5** | **62%** |
 
 ### Task tracker
 
@@ -80,7 +80,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P5-01 | Chaos scenario engine (YAML, seeded) + Toxiproxy driver | ✅ | 5 | 2.5 | 2026-11-30 | 2026-11-30 | 3 network zones |
 | P5-02 | Backpressure & telemetry shedding | ✅ | 4 | 2 | 2026-11-30 | 2026-11-30 | shed idle, never commands |
 | P5-03 | Scale benchmark 1k/5k/10k + cost report | ⬜ | 6 | — | — | — | |
-| P5-04 | Mass-outage DEGRADED mode + thundering herd test | ⬜ | 4 | — | — | — | |
+| P5-04 | Mass-outage DEGRADED mode + thundering herd test | ✅ | 4 | 3 | 2026-11-30 | 2026-11-30 | 0 reassignments on broker restart |
 | P5-05 | Chaos E2E test suite | ⬜ | 5 | — | — | — | |
 | P6-01 | Operator console: map, robot detail, commands, KPIs | ⬜ | 8 | — | — | — | D-12 |
 | P6-02 | Grafana dashboards + alert rules | ⬜ | 3 | — | — | — | |
@@ -97,6 +97,8 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-11-30 | P5-04 | → ✅ | 0 reassignments on broker restart |
+| 2026-11-30 | P5-04 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-02 | → ✅ | shed idle, never commands |
 | 2026-11-30 | P5-02 | ⬜ → 🟦 | started |
 | 2026-11-30 | P5-01 | → ✅ | 3 network zones |
@@ -408,8 +410,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P4-03
 - **Acceptance criteria:** Broker restart causes zero reassignments; reconnect spread over backoff window (PS-07, PS-08).
 - **Test cases:** broker-down scenario.
-- **Status:** ⬜
-- **Evidence:** —
+- **Status:** ✅
+- **Evidence:** `test_mass_outage.py` 2 passed. (1) all 3 zones blackholed 25 s with 30 robots mid-task: "degraded=1 recovered=1 bad releases=[] reconnect p10-p90 spread=10.2s, all done 48s after heal" → 30/30 COMPLETED. (2) real `docker stop` mosquitto 20 s: "bad releases=[] reconnect p10-p90 spread=5.2s, all done 72s after restart" → 30/30 COMPLETED; DEGRADED event was lost while the scheduler reconnected, the snapshot flag still froze reassignment (D-18). Unit: hysteresis enter > 50 % / exit < 20 %, not for < 10 robots or 40 % silent; core: OFFLINE ignored, no reap/assign, leases extended, normal after recovery. Bug fixed: 10 s default CONNECT timeout made reconnects a herd (1.6 s spread) → 3 s timeout (D-19).
 
 ### P5-05 — Chaos E2E suite
 - **Objective:** pytest suite running scenarios: partition, partition-heal, crash, disconnect, stuck, burst, broker-down, task-flood.

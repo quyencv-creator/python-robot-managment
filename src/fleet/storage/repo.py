@@ -206,6 +206,15 @@ class Repo:
                 n += res.rowcount
         return n
 
+    async def extend_all(self, lease_s: float) -> int:
+        """DEGRADED mode: push every active lease's expiry to at least now + lease_s."""
+        exp = utcnow() + timedelta(seconds=lease_s)
+        async with self.engine.begin() as c:
+            res = await c.execute(
+                update(assignments).where(assignments.c.active, assignments.c.expires_at < exp).values(expires_at=exp)
+            )
+            return int(res.rowcount)
+
     async def complete(self, task_id: str, robot_id: str, epoch: int) -> bool:
         async with self.engine.begin() as c:
             res = await c.execute(

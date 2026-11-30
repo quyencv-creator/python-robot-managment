@@ -212,3 +212,23 @@ async def test_matching_strategy_end_to_end(h: Harness) -> None:
     await h.core.tick([row("a", 1, 0), row("b", 9, 0)])
     got = {c.task.task_id: c.robot_id for c in h.take(CommandKind.ASSIGN) if c.task}
     assert got == {ids[0]: "b", ids[1]: "a"}
+
+
+async def test_degraded_mode_freezes_reassignment(h: Harness) -> None:
+    [tid] = await h.repo.create_tasks([NewTask((5, 5), (0, 0))])
+    await h.core.tick([row("A", 5, 5)])
+    [a] = h.take(CommandKind.ASSIGN)
+    await h.accept(a)
+    await h.core.on_event(FleetEvent(kind=EventKind.DEGRADED, robot_id=None, ts=0, info="silent=90%"))
+    await h.core.on_event(FleetEvent(kind=EventKind.OFFLINE, robot_id="A", ts=0, task_id=tid, epoch=a.epoch))
+    assert await h.status(tid) == "IN_PROGRESS"  # OFFLINE ignored
+    await h.repo.create_tasks([NewTask((6, 6), (0, 0))])
+    await asyncio.sleep(0.8)  # lease (0.6 s) would have expired
+    stats = await h.core.tick([row("A", live="OFFLINE", state="BUSY", task=tid, epoch=a.epoch), row("B", 6, 6)])
+    assert stats["expired"] == 0 and stats["assigned"] == 0 and stats["held"] >= 1
+    assert await h.status(tid) == "IN_PROGRESS"
+    # recovery via snapshot flag; A never returns → lease runs out normally → reassigned
+    await asyncio.sleep(0.7)
+    await h.core.tick([row("B", 6, 6)], degraded=False)
+    assert await h.status(tid) in ("PENDING", "ASSIGNED")
+    assert h.take(CommandKind.ASSIGN)

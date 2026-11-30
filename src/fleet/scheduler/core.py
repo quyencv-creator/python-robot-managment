@@ -65,8 +65,10 @@ class SchedulerCore:
         self.degraded = False
 
     # ---- tick -----------------------------------------------------------------------------------------------
-    async def tick(self, snapshot_rows: Sequence[Sequence[Any]]) -> dict[str, int]:
+    async def tick(self, snapshot_rows: Sequence[Sequence[Any]], degraded: bool | None = None) -> dict[str, int]:
         t0 = time.perf_counter()
+        if degraded is not None and degraded != self.degraded:
+            self._set_degraded(degraded, "snapshot")
         robots = {r.robot_id: r for r in map(RobotView.parse, snapshot_rows)}
         new = set(robots) - self.known_robots
         if new:
@@ -76,7 +78,12 @@ class SchedulerCore:
         leases = await self.repo.active_leases()
         stats = {"renewed": await self._renew(robots, leases)}
         stats["fenced"] = await self._fence(robots, leases, flags)
-        stats["expired"] = await self._reap()
+        if self.degraded:
+            # freeze: nobody is reassigned because the network is sick; keep every lease alive meanwhile
+            stats["expired"] = 0
+            stats["held"] = await self.repo.extend_all(self.s.lease_s)
+        else:
+            stats["expired"] = await self._reap()
         stats["ops"] = await self.process_operator_commands(robots, flags)
         stats["assigned"] = await self._assign(robots, flags, leases)
         cutoff = time.monotonic() - 60  # commands never acked (lost/offline robot): forget, the lease logic covers it
@@ -228,9 +235,15 @@ class SchedulerCore:
                 }
             ]
         )
+        if ev.kind in (EventKind.DEGRADED, EventKind.RECOVERED):
+            self._set_degraded(ev.kind is EventKind.DEGRADED, ev.info or "")
+            return
         reason = RELEASE_ON.get(ev.kind)
         if reason is None or ev.robot_id is None:
             return
+        if self.degraded and ev.kind is EventKind.OFFLINE:
+            m.REASSIGNMENTS_SUPPRESSED.inc()
+            return  # mass outage: an OFFLINE now says nothing about this robot
         for lz in await self.repo.active_leases():
             if lz.robot_id != ev.robot_id:
                 continue
@@ -286,6 +299,11 @@ class SchedulerCore:
         self.pending[cmd.cmd_id] = PendingCmd("op", op_id=op["id"])
         await self.repo.update_operator_command(op["id"], "SENT", None, cmd.cmd_id)
         await self.send(cmd)
+
+    def _set_degraded(self, on: bool, why: str) -> None:
+        self.degraded = on
+        m.SCHED_DEGRADED.set(1 if on else 0)
+        log.warning("degraded_mode" if on else "degraded_mode_cleared", why=why)
 
     # ---- helpers ----------------------------------------------------------------------------------------------
     @staticmethod

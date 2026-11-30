@@ -90,6 +90,7 @@ async def stack(
         for k, sc in enumerate(scheds):
             st.tasks[f"sched{k}"] = asyncio.create_task(sc.run())
         stop = asyncio.Event()
+        sim_kw: dict[str, Any] = {"ramp_s": 0.5, "speed_cells_s": 8, "tick_s": 0.1, **(sim or {})}
         cfg = SimConfig(
             ids=ids,
             seed=seed,
@@ -97,13 +98,10 @@ async def stack(
             port=MQTT_PROXY_PORT,
             width=60,
             height=40,
-            ramp_s=0.5,
-            speed_cells_s=8,
-            tick_s=0.1,
             ports=PROXY_PORTS[:zones],
             scenario=scenario,
             toxiproxy_url=TOXIPROXY_API,
-            **(sim or {}),
+            **sim_kw,
         )
         st.tasks["sim"] = asyncio.create_task(run_shard(cfg, stop, st.runners))
         try:

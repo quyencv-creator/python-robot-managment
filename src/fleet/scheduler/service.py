@@ -122,7 +122,7 @@ class SchedulerService:
                 t0 = time.monotonic()
                 try:
                     snap = (await http.get(url)).json()
-                    stats = await self.core.tick(snap["robots"])
+                    stats = await self.core.tick(snap["robots"], snap.get("degraded"))
                     self.ticks += 1
                     if any(stats.values()):
                         log.info("tick", **stats)

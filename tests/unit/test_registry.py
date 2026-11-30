@@ -126,3 +126,33 @@ def test_service_survives_event_queue_overflow() -> None:
         assert m.ROBOT_EVENTS_DROPPED._value.get() - before == 3
 
     asyncio.run(go())
+
+
+def test_degraded_mode_hysteresis() -> None:
+    reg = Registry(Thresholds(3, 10, 30))
+    for i in range(20):
+        reg.apply(tel(1, rid=f"r{i}"), 0)
+    # robots r12..r19 keep talking; r0..r11 go silent (60%)
+    for t in range(1, 6):
+        for i in range(12, 20):
+            reg.apply(tel(t + 1, rid=f"r{i}"), float(t))
+    evs = reg.check(5.0)
+    assert [e.kind for e in evs].count(EventKind.SUSPECT) == 12
+    assert evs[-1].kind is EventKind.DEGRADED and evs[-1].robot_id is None and reg.degraded
+    assert EventKind.DEGRADED not in kinds(reg.check(5.5))  # once
+    for i in range(0, 9):  # 9 of 12 come back → 3/20 = 15% silent < 20% → recovered
+        reg.apply(tel(100, rid=f"r{i}"), 6.0)
+    assert EventKind.RECOVERED in kinds(reg.check(6.0)) and not reg.degraded
+
+
+def test_degraded_not_triggered_for_tiny_fleet_or_minority() -> None:
+    reg = Registry()
+    for i in range(5):
+        reg.apply(tel(1, rid=f"r{i}"), 0)
+    assert EventKind.DEGRADED not in kinds(reg.check(4))  # 100% silent but only 5 robots
+    reg2 = Registry()
+    for i in range(20):
+        reg2.apply(tel(1, rid=f"r{i}"), 0)
+    for i in range(12):
+        reg2.apply(tel(2, rid=f"r{i}"), 3.5)
+    assert EventKind.DEGRADED not in kinds(reg2.check(4))  # 8/20 = 40% silent

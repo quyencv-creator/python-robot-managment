@@ -31,3 +31,5 @@ def start_metrics_server(port: int) -> None:
 
 
 API_THROTTLED = Counter("api_throttled_total", "Write requests rejected with 429")
+SCHED_DEGRADED = Gauge("sched_degraded", "1 while the scheduler freezes reassignment (mass outage)")
+REASSIGNMENTS_SUPPRESSED = Counter("sched_reassignments_suppressed_total", "OFFLINE events ignored in DEGRADED mode")

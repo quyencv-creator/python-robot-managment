@@ -22,7 +22,9 @@ log = get_logger("fleet_state")
 class FleetStateService:
     def __init__(self, s: Settings) -> None:
         self.s = s
-        self.registry = Registry(Thresholds(s.suspect_after_s, s.offline_after_s, s.stuck_after_s))
+        self.registry = Registry(
+            Thresholds(s.suspect_after_s, s.offline_after_s, s.stuck_after_s, degraded_ratio=s.degraded_silent_ratio)
+        )
         self.events_out: asyncio.Queue[FleetEvent] = asyncio.Queue(maxsize=10_000)
         self.ready = asyncio.Event()
 
@@ -137,6 +139,7 @@ class FleetStateService:
             return {
                 "ts": time.time(),
                 "counts": self.registry.counts(),
+                "degraded": self.registry.degraded,
                 "robots": [
                     [
                         r.robot_id,

@@ -38,6 +38,7 @@ class RobotRunner:
         self.mute = False
         self.down_until = 0.0  # chaos: stay disconnected until this wall time
         self.reconnects = 0
+        self.connected_at: list[float] = []  # wall time of every successful session (herd analysis, PS-08)
         self._conn_task: asyncio.Task[None] | None = None
 
     async def run(self) -> None:
@@ -79,6 +80,7 @@ class RobotRunner:
             identifier=f"{b.robot_id}-{b.session_id}",
             keepalive=self.keepalive,
             will=will,
+            timeout=3,  # fail a hung CONNECT fast so backoff (not a 10 s default timeout) paces reconnects (PS-08)
         ) as client:
             await client.publish(
                 topics.status(b.robot_id),
@@ -88,6 +90,7 @@ class RobotRunner:
             )
             await client.subscribe(topics.cmd(b.robot_id), qos=1)
             self.connected.set()
+            self.connected_at.append(time.time())
             reader = asyncio.create_task(self._read(client))
             try:
                 while True:

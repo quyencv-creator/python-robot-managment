@@ -39,6 +39,10 @@ class Thresholds:
     suspect_after: float = 3.0
     offline_after: float = 10.0
     stuck_after: float = 30.0
+    degraded_ratio: float = 0.5  # enter DEGRADED when more than this share of the active fleet is silent
+    recover_ratio: float = 0.2  # leave it when below this (hysteresis)
+    degraded_min_fleet: int = 10
+    active_window: float = 300.0  # robots silent longer than this no longer count as fleet
 
 
 class Registry:
@@ -47,6 +51,7 @@ class Registry:
         self.robots: dict[str, RobotRecord] = {}
         self._heap: list[tuple[float, str, float]] = []  # (deadline, robot_id, last_seen when pushed)
         self.dropped_stale = 0
+        self.degraded = False
 
     # ---- inputs ---------------------------------------------------------------------------------------------
     def apply(self, t: Telemetry, now: float) -> list[FleetEvent]:
@@ -122,6 +127,7 @@ class Registry:
             else:
                 r.liveness = Liveness.OFFLINE
                 ev.append(self._event(EventKind.OFFLINE, r, now, "silent"))
+        ev += self._check_degraded(now)
         for r in self.robots.values():
             if (
                 r.state is RobotState.BUSY
@@ -132,6 +138,24 @@ class Registry:
                 r.stuck = True
                 ev.append(self._event(EventKind.STUCK, r, now, f"no_progress_{th.stuck_after:.0f}s"))
         return ev
+
+    def silent_ratio(self, now: float) -> tuple[float, int]:
+        active = [r for r in self.robots.values() if now - r.last_seen < self.th.active_window]
+        if not active:
+            return 0.0, 0
+        silent = sum(r.liveness is not Liveness.ONLINE for r in active)
+        return silent / len(active), len(active)
+
+    def _check_degraded(self, now: float) -> list[FleetEvent]:
+        """Mass silence is a network/broker problem, not N robot failures (PS-07). Say so before OFFLINE storms."""
+        ratio, n = self.silent_ratio(now)
+        if not self.degraded and n >= self.th.degraded_min_fleet and ratio > self.th.degraded_ratio:
+            self.degraded = True
+            return [FleetEvent(kind=EventKind.DEGRADED, robot_id=None, ts=now, info=f"silent={ratio:.0%} of {n}")]
+        if self.degraded and ratio < self.th.recover_ratio:
+            self.degraded = False
+            return [FleetEvent(kind=EventKind.RECOVERED, robot_id=None, ts=now, info=f"silent={ratio:.0%} of {n}")]
+        return []
 
     # ---- queries --------------------------------------------------------------------------------------------
     def counts(self) -> dict[str, int]:
