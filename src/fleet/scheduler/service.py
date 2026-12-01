@@ -123,7 +123,7 @@ class SchedulerService:
                 log.warning("bad_message", topic=topic, error=str(e)[:200])
 
     async def _ticker(self) -> None:
-        url = f"http://127.0.0.1:{self.s.fleet_state_http_port}/snapshot"
+        url = f"http://{self.s.fleet_state_host}:{self.s.fleet_state_http_port}/snapshot"
         async with httpx.AsyncClient(timeout=2) as http:
             while True:
                 t0 = time.monotonic()

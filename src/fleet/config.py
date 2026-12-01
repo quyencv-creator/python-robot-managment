@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     map_height: int = 100
 
     # Ports
+    fleet_state_host: str = "127.0.0.1"  # "fleet-state" inside docker compose
     fleet_state_http_port: int = 18101
     api_port: int = 18000
     metrics_port_base: int = 9101

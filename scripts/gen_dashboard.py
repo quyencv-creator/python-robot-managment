@@ -183,8 +183,16 @@ panels = [
     panel("Tasks terminal / min", [("sum by (status) (rate(tasks_total[5m])) * 60", "{{status}}")], 18, 29, 6, 8),
     row("Edges & cost", 37),
     panel("API writes throttled / min", [("rate(api_throttled_total[5m]) * 60", "429s")], 0, 38),
-    panel("Process CPU (cores)", [('rate(process_cpu_seconds_total{job="fleet"}[1m])', "{{instance}}")], 8, 38),
-    panel("Process memory", [('process_resident_memory_bytes{job="fleet"}', "{{instance}}")], 16, 38, unit="bytes"),
+    panel(
+        "Process CPU (cores)", [('rate(process_cpu_seconds_total{job=~"fleet|fleet-host"}[1m])', "{{instance}}")], 8, 38
+    ),
+    panel(
+        "Process memory",
+        [('process_resident_memory_bytes{job=~"fleet|fleet-host"}', "{{instance}}")],
+        16,
+        38,
+        unit="bytes",
+    ),
 ]
 
 dash = {

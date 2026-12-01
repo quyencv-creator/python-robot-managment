@@ -18,7 +18,24 @@ def _port_open(port: int) -> bool:
         return s.connect_ex((MQTT_HOST, port)) == 0
 
 
+def _app_containers_running() -> bool:
+    import subprocess
+
+    try:
+        out = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return any(n in out.stdout.split() for n in ("fleet-scheduler-1", "fleet-fleet-state-1", "fleet-sim-1"))
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    needs_stack = any("integration" in str(i.fspath) or "chaos" in str(i.fspath) for i in items)
+    if needs_stack and _port_open(MQTT_PORT) and _app_containers_running():
+        pytest.exit(
+            "the all-Docker app (make up) is running and would compete with the tests' own services; "
+            "stop it: docker compose -f deploy/docker-compose.yml --profile sim stop fleet-state scheduler api sim",
+            returncode=2,
+        )
     if _port_open(MQTT_PORT):
         return
     skip = pytest.mark.skip(reason="local stack not running (deploy/docker-compose.yml)")

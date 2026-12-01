@@ -42,49 +42,49 @@ flowchart LR
 
 ## Quick start
 
-Needs **Docker** (with Compose) and **[uv](https://docs.astral.sh/uv/)**. Python 3.12 is installed by uv.
+Needs **Docker** (with Compose) and **make**. Everything (infrastructure, services, robots) runs in containers:
 
 ```bash
 git clone https://github.com/quyencv-creator/python-robot-managment.git
 cd python-robot-managment
-scripts/demo.sh
+make up                 # builds the image, starts everything, 200 robots, queues 400 tasks
 ```
-
-The script starts the infrastructure, migrates the DB, starts the three services, launches 200 robots and queues
-400 tasks. Then open:
 
 | What | URL |
 |---|---|
-| Operator console | http://localhost:18000 |
+| **Operator console** (robot management UI, `api` service) | http://localhost:18000 |
 | Grafana (dashboard "Fleet overview") | http://localhost:13000 |
 | Prometheus alerts | http://localhost:19090/alerts |
 
-Bigger fleet or chaos:
-
 ```bash
-ROBOTS=1000 TASKS=3000 scripts/demo.sh
+make up ROBOTS=1000 TASKS=3000   # bigger fleet
+make tasks TASKS=500             # more work
+make logs s=scheduler            # follow one service
+make ps                          # status
+make down                        # stop (make clean also deletes the database)
+make help                        # every target
 ```
 
-```bash
-SCENARIO=scenarios/zone-partition.yaml scripts/demo.sh
-```
+Compose services: `mosquitto`, `toxiproxy`, `postgres`, `prometheus`, `grafana` (infrastructure), plus `migrate`
+(one-shot), `fleet-state`, `scheduler`, `api` (operator console) and `sim` (robots, profile `sim`), all from the
+repo's `Dockerfile`.
 
-Stop (add `--all` to also stop Docker):
+### Developing: services on the host
 
-```bash
-scripts/demo_down.sh
-```
-
-### Running the pieces by hand
+Run the infrastructure in Docker and the Python services from your working tree (needs [uv](https://docs.astral.sh/uv/)),
+one terminal each:
 
 ```bash
-docker compose -f deploy/docker-compose.yml up -d --wait
-uv sync && uv run alembic upgrade head
-uv run fleet-state          # :18101 HTTP, :9101 metrics
-uv run fleet-scheduler      # :9102 metrics (start a second one for HA)
-uv run fleet-api            # :18000 console + REST, :9103 metrics
-uv run fleet-sim --robots 0-999 --ports 21883,21884,21885
+make infra install migrate
+make dev-state
+make dev-scheduler
+make dev-api
+make dev-sim ROBOTS=200 SCENARIO=scenarios/zone-partition.yaml
 ```
+
+`scripts/demo.sh` does the same in the background (logs in `.demo/`; stop with `scripts/demo_down.sh`). Do not run the
+Docker app and the host services at the same time: they use the same ports, and the integration tests refuse to run
+while the Docker app is up.
 
 `fleet-sim` options: `--procs`, `--speed` (cells/s), `--idle-heartbeat` (s), `--scenario file.yaml`, `--secure`.
 
@@ -148,14 +148,15 @@ ARCHITECTURE §11. The default secrets are **dev-only**.
 ## Tests
 
 ```bash
-uv run pytest tests/unit                     # pure logic, no Docker
-uv run pytest tests/integration              # needs the docker stack
-uv run pytest tests/chaos -s                 # chaos scenarios + fleet-wide invariants (several minutes)
-uv run python scripts/bench.py --robots 1000 5000 10000 --idle-heartbeat 1 5   # scale/cost benchmark
-docker run --rm --entrypoint promtool -v $PWD/deploy/prometheus:/p -w /p prom/prometheus:v3.5.0 test rules alerts_test.yml
+make test-unit          # pure logic, no Docker
+make test-integration   # starts the infra; tests run their own in-process services
+make test-chaos         # chaos scenarios + fleet-wide invariants (several minutes)
+make test-alerts        # Prometheus alert rules (promtool)
+make bench              # scale/cost benchmark 1k/5k/10k robots (heavy)
+make ci                 # lint + typecheck + unit + alert tests
 ```
 
-Code quality: `uv run ruff check .`, `uv run mypy` (strict), `uv run lint-imports`. The import contracts keep the
+Code quality: `make lint` (ruff + import contracts), `make typecheck` (mypy strict), `make fmt`. The import contracts keep the
 domain pure and stop the simulator from importing backend code. CI runs all of these plus the integration suite.
 
 ## Project layout

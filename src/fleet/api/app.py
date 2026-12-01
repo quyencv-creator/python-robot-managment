@@ -29,7 +29,7 @@ STATIC = Path(__file__).parent / "static"
 def create_app(
     s: Settings, hub: SnapshotHub | None = None, start_hub: bool = True, repo: Repo | None = None
 ) -> FastAPI:
-    hub = hub or SnapshotHub(f"http://127.0.0.1:{s.fleet_state_http_port}")
+    hub = hub or SnapshotHub(f"http://{s.fleet_state_host}:{s.fleet_state_http_port}")
     wh = generate(s.map_width, s.map_height)
     engine = None if repo is not None else make_engine(s.pg_dsn)
     repo = repo or Repo(engine)  # type: ignore[arg-type]

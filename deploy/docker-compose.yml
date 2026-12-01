@@ -1,6 +1,21 @@
-# Local infrastructure for the fleet platform (ARCHITECTURE §2, §12).
+# Fleet platform: infrastructure + application services (ARCHITECTURE §2, §12). Use the Makefile:
+#   make up      everything incl. simulated robots → console http://localhost:18000
+#   make infra   infrastructure only (for running services on the host with `make dev-*`)
 # Host ports are offset to avoid clashing with services already running locally; override in deploy/.env.
 name: fleet
+
+x-fleet-app: &fleet-app
+  image: fleet-app:latest
+  build: {context: .., dockerfile: Dockerfile}
+  restart: unless-stopped
+  environment:
+    FLEET_MQTT_HOST: mosquitto
+    FLEET_MQTT_PORT: "1883"
+    FLEET_PG_DSN: postgresql+asyncpg://fleet:fleet@postgres:5432/fleet
+    FLEET_FLEET_STATE_HOST: fleet-state
+    FLEET_TOXIPROXY_API: http://toxiproxy:8474
+    FLEET_LOG_LEVEL: ${FLEET_LOG_LEVEL:-INFO}
+    FLEET_API_TOKENS: ${FLEET_API_TOKENS:-}
 
 services:
   mosquitto:
@@ -55,9 +70,10 @@ services:
   prometheus:
     image: prom/prometheus:v3.5.0
     ports: ["${PROM_PORT:-19090}:9090"]
+    # mount the directory, not single files: editors replace files (new inode) and a file bind mount then breaks
+    command: ["--config.file=/etc/prometheus/fleet/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.enable-lifecycle"]
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus:/etc/prometheus/fleet:ro
     extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
@@ -81,6 +97,61 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # ---------------- application: one image built from the repo's Dockerfile ----------------
+  migrate:
+    <<: *fleet-app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  fleet-state:
+    <<: *fleet-app
+    command: ["fleet-state"]
+    ports: ["${FLEET_STATE_PORT:-18101}:18101"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:18101/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      mosquitto: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  scheduler:
+    <<: *fleet-app
+    command: ["fleet-scheduler"]
+    depends_on:
+      fleet-state: {condition: service_healthy}
+
+  api:
+    # Operator console (robot management UI): http://localhost:18000
+    <<: *fleet-app
+    command: ["fleet-api"]
+    ports: ["${API_PORT:-18000}:18000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:18000/')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      fleet-state: {condition: service_healthy}
+
+  sim:
+    # Simulated robots, only with the "sim" profile (make up). Robots reach the broker through the Toxiproxy zones.
+    <<: *fleet-app
+    profiles: ["sim"]
+    command:
+      - fleet-sim
+      - --host=toxiproxy
+      - --ports=21883,21884,21885
+      - --api=http://api:18000
+      - --robots=${ROBOT_RANGE:-0-199}
+      - --speed=${SPEED:-4}
+    depends_on:
+      api: {condition: service_healthy}
+      toxiproxy: {condition: service_healthy}
 
 volumes:
   pgdata:

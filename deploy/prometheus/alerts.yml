@@ -62,8 +62,9 @@ groups:
           summary: "{{ $value | humanize }} tasks FAILED after max attempts in 10 min"
 
       - alert: FleetTargetDown
-        expr: up{job="fleet"} == 0
+        # a service counts as down only if neither its compose nor its host-run target is up (keyed by metrics port)
+        expr: max by (port) (label_replace(up{job=~"fleet|fleet-host"}, "port", "$1", "instance", ".*:([0-9]+)")) == 0
         for: 1m
         labels: {severity: warning}
         annotations:
-          summary: "Metrics endpoint {{ $labels.instance }} down"
+          summary: "Fleet service on metrics port {{ $labels.port }} is down"

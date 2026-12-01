@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One-command demo (P6-04): infrastructure + services + simulated robots + a batch of tasks.
+# Host-mode demo (P6-04): infra in Docker, services run on the host with uv, so code edits apply on restart.
+# For everything in Docker use `make up` instead (do not run both at once: same ports).
 #
 #   scripts/demo.sh                          # 200 robots, 400 tasks
 #   ROBOTS=1000 TASKS=3000 scripts/demo.sh
@@ -22,6 +23,10 @@ need docker "https://docs.docker.com/get-docker/"
 need uv "https://docs.astral.sh/uv/"
 need curl "package manager"
 
+if docker ps --format '{{.Names}}' | grep -qE '^fleet-(api|scheduler|fleet-state)-1$'; then
+  echo "the all-Docker app is running (make up); stop it first: docker compose -f deploy/docker-compose.yml stop fleet-state scheduler api sim"
+  exit 1
+fi
 if [ -s "$DEMO/pids" ]; then
   echo "a demo seems to be running ($DEMO/pids); run scripts/demo_down.sh first"; exit 1
 fi
@@ -38,7 +43,7 @@ start() {  # name, command...  — own process group so demo_down.sh can stop ch
 }
 
 echo "1/5 infrastructure (docker compose)…"
-docker compose -f deploy/docker-compose.yml up -d --wait >/dev/null
+docker compose -f deploy/docker-compose.yml up -d --wait mosquitto toxiproxy postgres prometheus grafana >/dev/null
 echo "2/5 python deps + database schema…"
 uv sync -q
 uv run alembic upgrade head >/dev/null 2>&1

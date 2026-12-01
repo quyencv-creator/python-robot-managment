@@ -17,20 +17,20 @@ the single source of truth for progress and is updated after every task.
 | Metric | Value |
 |---|---|
 | Total tasks | 37 |
-| ✅ Done | 28 |
-| 🟨 Implemented, verifying | 5 |
+| ✅ Done | 29 |
+| 🟨 Implemented, verifying | 4 |
 | 🟦 In progress | 0 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 4 |
-| Completion (tasks) | 76% |
+| Completion (tasks) | 78% |
 | Estimated effort (total) | 156 h |
-| Estimated effort (done tasks) | 100 h |
+| Estimated effort (done tasks) | 103 h |
 | Actual effort spent | 33.5 h |
-| Remaining estimate | 56 h |
-| Completion (effort) | 64% |
+| Remaining estimate | 53 h |
+| Completion (effort) | 66% |
 
 ```
-Overall  [█████████████░░░░░░░]  64%  (28/37 tasks, 100/156 h)
+Overall  [█████████████░░░░░░░]  66%  (29/37 tasks, 103/156 h)
 ```
 
 ### By phase
@@ -43,9 +43,9 @@ Overall  [█████████████░░░░░░░]  64%  (2
 | 3 | Telemetry ingest & liveness | 5 | 5 | 0 | 0 | 0 | 0 | 19 | 6.5 | 100% |
 | 4 | Scheduler & reassignment | 6 | 6 | 0 | 0 | 0 | 0 | 26 | 9 | 100% |
 | 5 | Chaos, overload & scale | 5 | 3 | 2 | 0 | 0 | 0 | 24 | 7.5 | 54% |
-| 6 | Dashboard, observability, security | 5 | 1 | 3 | 0 | 0 | 1 | 22 | 3 | 14% |
+| 6 | Dashboard, observability, security | 5 | 2 | 2 | 0 | 0 | 1 | 22 | 3 | 27% |
 | 7 | Stretch: AI & robotics bridge | 3 | 0 | 0 | 0 | 0 | 3 | 26 | 0 | 0% |
-| **Total** | | **37** | **28** | **5** | **0** | **0** | **4** | **156** | **33.5** | **64%** |
+| **Total** | | **37** | **29** | **4** | **0** | **0** | **4** | **156** | **33.5** | **66%** |
 
 ### Task tracker
 
@@ -85,7 +85,7 @@ Estimates are engineering hours including tests. *Actual* is filled in when a ta
 | P6-01 | Operator console: map, robot detail, commands, KPIs | 🟨 | 8 | — | 2026-11-30 | — | needs browser check |
 | P6-02 | Grafana dashboards + alert rules | 🟨 | 3 | — | 2026-11-30 | — | rules unit-tested; live firing pending |
 | P6-03 | MQTT auth/ACL, API token, audit | ✅ | 3 | 3 | 2026-12-01 | 2026-12-01 | secure listener 11886 |
-| P6-04 | README, demo script, recorded demo | 🟨 | 3 | — | 2026-12-01 | — | demo run pending user |
+| P6-04 | README, demo script, recorded demo | ✅ | 3 | — | 2026-12-01 | 2026-12-01 | make up = everything in Docker |
 | P6-05 | Console task management + chaos panel + replay | ⬜ | 5 | — | — | — | D-12 |
 | P7-01 | Multi-agent path finding (reservation table) | ⬜ | 8 | — | — | — | stretch |
 | P7-02 | RL / learned dispatch policy vs heuristic | ⬜ | 10 | — | — | — | stretch |
@@ -97,6 +97,7 @@ Newest first. One line per status change or backlog amendment.
 
 | Date | Task | Change | Note |
 |---|---|---|---|
+| 2026-12-01 | P6-04 | 🟨 → ✅ | compose app + Makefile, verified with 10 robots |
 | 2026-12-01 | P6-04 | 🟦 → 🟨 | docs + scripts done, live demo not run |
 | 2026-12-01 | P6-04 | ⬜ → 🟦 | started |
 | 2026-12-01 | P6-03 | → ✅ | secure listener 11886 |
@@ -463,8 +464,8 @@ P5 performance profiling, failure testing · P6 web + observability · P7 MAPF, 
 - **Dependencies:** P6-01
 - **Acceptance criteria:** Fresh clone → demo running following README.
 - **Test cases:** manual run.
-- **Status:** 🟨
-- **Evidence:** README.md (capabilities, diagram, quick start, ports, API, chaos, security, tests, layout, measured results) + scripts/demo.sh / demo_down.sh (bash -n ok). Fresh clone from GitHub into a scratch dir: `uv sync` ok, `pytest tests/unit` → 73 passed, `fleet-sim --help` works. Full demo run (`scripts/demo.sh` → console live with robots and tasks): UNVERIFIED — live runs paused by user.
+- **Status:** ✅
+- **Evidence:** README (make-based quick start, two run modes, ports, API, chaos, security, tests) + Makefile (`make help`: up/app/infra/down/clean/logs/ps/tasks/auth, dev-*, lint/typecheck/test-*/ci/bench) + Dockerfile + compose app services (migrate, fleet-state, scheduler, api, sim profile). `make up ROBOTS=10 TASKS=20` on this machine: image built, migrate exited 0, fleet-state/api healthy, scheduler leader_acquired, console GET / → 200, /healthz robots=10, tasks IN_PROGRESS → progressing; Prometheus job fleet: api/fleet-state/scheduler targets up; 10 rules loaded (FleetDegraded fired correctly after the robots were stopped). Fresh clone: uv sync + 73 unit tests pass. Found+fixed: httpx was a dev-only dependency but used at runtime (container crashed); Docker Desktop single-file bind mounts break when the file is replaced → Prometheus config mounted as a directory. Browser view of the console: still UNVERIFIED (P6-01).
 
 ### P6-05 — Console task management, chaos panel, replay
 - **Objective:** Task list/filter/cancel, create task by clicking pickup → dropoff, chaos buttons calling the scenario engine, optional incident replay from `events`.

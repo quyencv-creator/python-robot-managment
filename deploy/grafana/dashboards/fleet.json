@@ -977,7 +977,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(process_cpu_seconds_total{job=\"fleet\"}[1m])",
+          "expr": "rate(process_cpu_seconds_total{job=~\"fleet|fleet-host\"}[1m])",
           "legendFormat": "{{instance}}",
           "datasource": {
             "type": "prometheus",
@@ -1023,7 +1023,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "process_resident_memory_bytes{job=\"fleet\"}",
+          "expr": "process_resident_memory_bytes{job=~\"fleet|fleet-host\"}",
           "legendFormat": "{{instance}}",
           "datasource": {
             "type": "prometheus",
